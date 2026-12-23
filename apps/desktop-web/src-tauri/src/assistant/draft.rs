@@ -284,6 +284,14 @@ impl Draft {
             "segments":segments,"can_assemble":plan.can_assemble,
             "selected_audio":take.map(|audio|json!({"id":audio.id,"origin":audio.origin,
                 "accepted":manifest.audio.iter().any(|a|a.id==audio.id),"duration_ms":audio.contract.duration_millis()})),
+            "dubbing":manifest.dubbing.as_ref().map(|link|json!({
+                "mode":link.request.mode,
+                "start_ms":link.request.target.start_ms,
+                "end_ms":link.request.target.end_ms,
+                "maximum_duration_ms":(link.request.mode == vox_core::project::dubbing::DubbingMode::Replace)
+                    .then(||link.request.target.end_ms-link.request.target.start_ms),
+                "editor_text_context":link.request.context,
+            })),
             "chapters":manifest.chapters.iter().filter(|c|!c.archived).map(|c|json!({"title":c.title})).collect::<Vec<_>>()
         }))
     }

@@ -5,6 +5,17 @@ Its WebView owns composition and review, while its native process owns conversat
 CLI transport and scoped local media. The same `vox-core` and versioned JSON operations remain
 authoritative for project data. See [Workbench](WORKBENCH.md) for the conversation and build boundaries.
 
+## Wave timeline integration
+
+`project::dubbing` owns file-based timeline requests, independent Vox project
+creation/resume, accepted take validation, exact frame-duration enforcement and
+immutable result publication. A linked project retains the request hash and its
+original local path. A standalone export uses a new clip identity. The Web
+workbench presents the range, candidate audition and explicit return; its
+native bridge discovers a capability-checked Wave executable. Wave owns
+overlay, replacement, insertion, timeline history and final mix. See
+[Voiceover tasks with Wave](DUBBING.md) for the versioned boundary.
+
 ## Retained Qt desktop interaction
 
 CLI and both desktops call the same `vox-core` use cases. QML owns the retained preview's interaction and appearance,
@@ -190,7 +201,7 @@ order, captions and output options before writing. Preserve mode requires one PC
 normalization produces mono 24 kHz PCM16 without replacing any stored take. Silent gaps and chapter
 positions use output frames; merged subtitle timestamps derive from those positions. Publication is
 an atomic no-clobber directory containing audio, source and chapter/provenance records. Mixing and
-timeline editing remain Echo responsibilities.
+timeline editing belong to Wave.
 
 `DesktopDelivery` owns correlated preview, alignment and compilation requests. Audio/project changes
 invalidate open reviews and pending callbacks. User transcript edits remain separate from refreshed

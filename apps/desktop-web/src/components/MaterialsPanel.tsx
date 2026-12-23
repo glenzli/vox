@@ -125,7 +125,7 @@ export function MaterialsPanel({controller,player,capabilities,onRecording}:{
             <div className="material-actions">
               <IconButton label="Play" onClick={()=>audition('voice',item.id)} disabled={busy}><Play size={15}/></IconButton>
               <IconButton label="Export WAV" onClick={()=>void exportMaterial('voice',item.id,item.name).catch(e=>controller.setError(api.reason(e)))} disabled={busy}><ArrowDownToLine size={15}/></IconButton>
-              <IconButton label="Edit in Echo" onClick={()=>editInEcho('voice',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
+              <IconButton label="Edit audio" onClick={()=>editInEcho('voice',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
               <span className="spacer"/>
               <Button label="Default voice" onClick={()=>bindDefault(item.id)} disabled={busy||controller.document?.reference_voice?.source_revision_id===item.id}><Check size={14}/></Button>
             </div>
@@ -145,7 +145,7 @@ export function MaterialsPanel({controller,player,capabilities,onRecording}:{
           <div className="material-actions">
             <IconButton label="Play" disabled={busy} onClick={()=>audition('voice_design',item.id)}><Play size={15}/></IconButton>
             <IconButton label="Export WAV" disabled={busy} onClick={()=>void exportMaterial('voice_design',item.id,'Voice-'+(index+1))}><ArrowDownToLine size={15}/></IconButton>
-            <IconButton label="Edit in Echo" onClick={()=>editInEcho('voice_design',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
+            <IconButton label="Edit audio" onClick={()=>editInEcho('voice_design',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
             <span className="spacer"/>
             <Button label="Save as reference" disabled={busy} onClick={()=>{setDesignId(item.id);setDesignName('');}}/>
             <IconButton label="Discard candidate" disabled={busy} onClick={()=>void controller.mutate('discard_voice_design',{id:item.id})}><Trash2 size={14}/></IconButton>
@@ -173,7 +173,7 @@ export function MaterialsPanel({controller,player,capabilities,onRecording}:{
           <div className="material-actions">
             <IconButton label="Play" disabled={busy} onClick={()=>audition('sound',item.id)}><Play size={15}/></IconButton>
             <IconButton label="Export WAV" disabled={busy} onClick={()=>void exportMaterial('sound',item.id,item.name)}><ArrowDownToLine size={15}/></IconButton>
-            <IconButton label="Edit in Echo" onClick={()=>editInEcho('sound',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
+            <IconButton label="Edit audio" onClick={()=>editInEcho('sound',item.id)} disabled={busy}><ExternalLink size={15}/></IconButton>
             <span className="spacer"/>
             {!item.content&&<><Button label="Accept sound" disabled={busy} onClick={()=>void controller.mutate('accept_sound',{id:item.id})}><Check size={14}/></Button>
               <IconButton label="Discard candidate" disabled={busy} onClick={()=>void controller.mutate('discard_sound',{id:item.id})}><Trash2 size={14}/></IconButton></>}

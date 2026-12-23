@@ -84,6 +84,14 @@ button.primary:not(:disabled):hover { filter:brightness(.91); background:var(--p
 .nav-bottom { padding:9px 5px 1px; font-size:10.5px; }
 .nav-error { font-size:11px; padding:6px; }
 .editor-column { min-width:0; min-height:0; display:flex; flex-direction:column; }
+.dubbing-panel { flex:none; border-bottom:1px solid var(--border); padding:9px 12px 8px; display:flex; flex-direction:column; gap:5px; background:var(--panel); }
+.dubbing-heading { display:flex; align-items:center; gap:8px; flex-wrap:wrap; min-height:29px; }
+.dubbing-heading strong { font-size:12px; font-weight:650; white-space:nowrap; }
+.dubbing-time { display:inline-flex; align-items:center; gap:4px; font-size:11px; font-variant-numeric:tabular-nums; color:var(--muted); }
+.dubbing-detail { display:flex; gap:8px; flex-wrap:wrap; font-size:11px; line-height:1.4; color:var(--muted); }
+.dubbing-detail .error-text { display:inline-flex; align-items:center; gap:5px; }
+.dubbing-context { max-height:104px; overflow:auto; padding:7px 9px; border:1px solid var(--border); border-radius:5px; white-space:pre-wrap; font-size:12px; }
+.dubbing-review-time { display:flex; align-items:center; gap:6px; font-variant-numeric:tabular-nums; color:var(--muted); }
 .script-workspace { display:flex; flex-direction:column; flex:1; min-height:0; }
 .workspace-toolbar { flex:none; min-height:48px; display:flex; align-items:center; gap:5px; border-bottom:1px solid var(--border); padding:6px 11px; }
 .workspace-toolbar > select { max-width:145px; font-size:12px; }

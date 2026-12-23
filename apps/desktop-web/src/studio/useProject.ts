@@ -169,17 +169,26 @@ export function useProject() {
       running.current=null;setTask(null);cancelPending.current=false;generationDispatched.current=false;
     }
   },[flush,updateSnapshot]);
-  const switchProject = useCallback(async (action: 'create'|'open', path:string,title?:string) => {
+  const switchProject = useCallback(async (action: 'create'|'open'|'open_dubbing', path:string,title?:string,requestFile?:string) => {
     if (running.current) return false;
     if (activeRef.current && !await saveNow()) return false;
     const marker={kind:action,cancellable:false,stopping:false};
     running.current=marker;setTask(marker);setError('');
     try {
-      const reply=await api.request(action,{path,title});
+      const reply=await api.request(action,{path,title,request_file:requestFile});
       setRoot(reply);setCanRefresh(false);return true;
     } catch(e){setError(api.reason(e));return false;}
     finally {running.current=null;setTask(null);}
   },[saveNow,setRoot]);
+  const openDubbing = useCallback(async(requestFile:string)=>{
+    if(running.current)return false;
+    try {
+      const [path, request_file]=await api.claimDubbingRequest(requestFile);
+      return await switchProject('open_dubbing',path,undefined,request_file);
+    } catch(e) {
+      setError(api.reason(e));return false;
+    }
+  },[switchProject]);
   const closeProject=useCallback(async()=>{
     if (running.current || !await saveNow()) return false;
     publish(null);selectAudio(null);return true;
@@ -314,7 +323,7 @@ export function useProject() {
     active, snapshot:active?.current??null, root:active?.root??null, document:active?.document??null,
     task, progress, saving, dirty, error, setError, notice, setNotice, canRefresh, refresh,
     recents, selectedAudio, selectAudio, workspace,setWorkspace, updateDocument, flush, saveNow, doTask,
-    switchProject,closeProject,cancel,mutate,currentCall,render,chooseSegment,generateMaterial,runPreview,
+    switchProject,openDubbing,closeProject,cancel,mutate,currentCall,render,chooseSegment,generateMaterial,runPreview,
     selectChapter,collectionAction,echoAction,exportTake,executeAction,restore,syncAfterProposal,
     currentTake:active&&allTakes(active.current.project).find(take=>take.id===selectedAudio) || null,
     // Used for subtitle mutations whose response includes both a new snapshot

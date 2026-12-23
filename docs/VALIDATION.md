@@ -583,3 +583,35 @@ original signed app and worker executable bytes. The DMG has an Applications
 link. A dependency inventory, license files and applicable source are included
 in the signed app. These are local ad-hoc signatures. Apple notarization and
 other macOS versions have not been validated.
+
+## Wave timeline integration — 2026-12-23
+
+The Rust/Tauri Debug build completed its source and native checks (181 passing
+core tests, two ignored benchmarks, four frontend and eight native tests, and
+714 English/Chinese messages). The three applications exchanged only explicit
+local project and audio files. The final Vox CLI read all three application
+receipts as `applied`.
+
+A native Vox window opened a real replacement request, generated and auditioned
+local speech, accepted a take and returned the voice. Its request panel was
+checked in both languages and both light and dark themes.
+
+| Wave timeline operation | Runtime-generated voice | Native Wave checks |
+| --- | ---: | --- |
+| Overlay | 3.200 s | Additional voice track, existing track geometry preserved |
+| Replace | 0.960 s | Fixed 2.500 s range, surrounding clips and unrelated track preserved |
+| Insert | 4.000 s | Crossing clips split and following content shifted on all tracks |
+
+Each operation used a real editor-created request, an explicitly accepted Vox
+recording, one Wave undo and redo, a real WAV mixdown, a saved `.wave` project,
+reopening and replay rejection. The initial replacement candidate (2.960 s)
+was blocked by the 2.500 s duration budget. Shortening the script and producing
+another candidate succeeded with the original recording preserved. A separate
+2.000 s accepted voice clip also opened in Wave. All speech jobs used the exact
+local-only Vox authorization with a zero cost budget and no fallback.
+
+The local reports are under `/private/tmp/vox-echo-dubbing-20261223`, including
+`wave-live`, `wave-overlay-retry`, `wave-real-vox-projects/report.json`,
+`wave-overlay-retry-vox/report.json` and `vox-applied-status.json`. The first
+successful overlay was repeated with a fresh request after a Qt JavaScript
+compatibility error interrupted the test harness before undo/redo.

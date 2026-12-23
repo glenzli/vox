@@ -67,7 +67,7 @@ export interface Take {
   contract: AudioContract;
   segment_assembly?: { timings: SegmentTiming[] };
 }
-export interface SegmentCandidate { id: string; duration_millis: number; accepted: boolean; source_revision: string }
+export interface SegmentCandidate { id: string; duration_millis: number; frame_count?: number; sample_rate_hz?: number; accepted: boolean; source_revision: string }
 export interface Segment {
   key: string;
   index: number;
@@ -89,6 +89,29 @@ export interface SegmentPlan {
   issues: Issue[];
 }
 export interface SourceRevision { id: string; document: Document; source_digest: string }
+export type DubbingMode = 'overlay' | 'replace' | 'insert';
+export type DubbingTakeKind = 'segment' | 'recording';
+export interface DubbingLink {
+  request_file: string;
+  request_blake3: string;
+  request: {
+    schema: string;
+    request_id: string;
+    mode: DubbingMode;
+    target: { project_id: string; revision: string; track_id: string; clip_id?: string | null; start_ms: number; end_ms: number };
+    project_title?: string | null;
+    text?: string | null;
+    context?: string | null;
+  };
+}
+export interface PublishedDubbing {
+  result_file: string;
+  result: { request_id: string; take_id: string; take_kind: DubbingTakeKind; duration_ms: number; frames: number; sample_rate_hz: number };
+}
+export interface DubbingStatus {
+  state: 'pending' | 'sent' | 'applied' | 'cancelled';
+  published?: PublishedDubbing | null;
+}
 export interface VoiceReference { id: string; name: string; reference: Reference; contract: AudioContract; origin: string }
 export interface SoundItem {
   id: string; name: string; contract: AudioContract; origin: string;
@@ -121,6 +144,7 @@ export interface Manifest {
   sound_library?: SoundItem[];
   chapters?: Chapter[];
   chapter_owner?: { project_id: string; chapter_id: string };
+  dubbing?: DubbingLink | null;
 }
 export interface Snapshot {
   project: Manifest;

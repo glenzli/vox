@@ -48,6 +48,8 @@ pub struct SegmentPreview {
 pub struct SegmentCandidatePreview {
     pub id: String,
     pub duration_millis: u64,
+    pub frame_count: u64,
+    pub sample_rate_hz: u32,
     pub accepted: bool,
     pub source_revision: String,
 }

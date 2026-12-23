@@ -63,6 +63,44 @@ impl Drop for Fixture {
     }
 }
 
+#[test]
+fn accepted_segment_can_leave_project_as_independent_echo_clip() {
+    use crate::project::dubbing::DubbingTakeKind;
+    let f = Fixture::new();
+    f.source(Document {
+        text: "One sentence.".into(),
+        ..Document::default()
+    });
+    let m = f.generate(0, 123);
+    let id = m.segment_candidates[0].id.clone();
+    let destination = std::env::temp_dir().join(format!("vox-dub-clip-{}", uuid::Uuid::now_v7()));
+    assert_eq!(
+        f.project
+            .deliver_dubbing(m.version, DubbingTakeKind::Segment, &id, Some(&destination))
+            .unwrap_err()
+            .code,
+        "dubbing_take_not_accepted"
+    );
+    assert!(!destination.exists());
+    let accepted = f.project.accept_segment(m.version, &id).unwrap();
+    let clip = f
+        .project
+        .deliver_dubbing(
+            accepted.version,
+            DubbingTakeKind::Segment,
+            &id,
+            Some(&destination),
+        )
+        .unwrap();
+    assert_eq!(clip.result.text, "One sentence.");
+    assert_eq!(clip.result.take_kind, DubbingTakeKind::Segment);
+    assert_eq!(clip.result.frames, 240);
+    assert!(clip.result.request_blake3.is_none());
+    assert!(f.project.read().unwrap().audio.is_empty());
+    assert_eq!(f.project.read().unwrap().version, accepted.version);
+    std::fs::remove_dir_all(destination).unwrap();
+}
+
 fn wav(seed: i16) -> Vec<u8> {
     let mut wave = SpeechWaveAssembly::default();
     let pcm = (0..240)

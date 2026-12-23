@@ -9,6 +9,71 @@ use std::{
     path::{Path, PathBuf},
 };
 
+/// Resolve the parent before creating anything, including through a symlink.
+/// Package exports cannot write generated files into the project or its children.
+pub(super) fn validate_destination(project: &Project, destination: &Path) -> Result<()> {
+    if !destination.is_absolute() {
+        return Err(Error::new("invalid_destination"));
+    }
+    let parent = destination
+        .parent()
+        .ok_or_else(|| Error::new("invalid_destination"))?;
+    if destination.file_name().is_none() {
+        return Err(Error::new("invalid_destination"));
+    }
+    let parent = fs::canonicalize(parent).map_err(|_| Error::new("invalid_destination"))?;
+    if !parent.is_dir() || parent.starts_with(&project.path) {
+        return Err(Error::new("invalid_destination"));
+    }
+    if fs::symlink_metadata(destination).is_ok() {
+        return Err(Error::new("destination_exists"));
+    }
+    Ok(())
+}
+
+/// Publish a complete package using its private staging directory.
+pub(super) fn publish_export(
+    project: &Project,
+    destination: &Path,
+    write: impl FnOnce(&Path) -> Result<()>,
+) -> Result<()> {
+    validate_destination(project, destination)?;
+    let parent = fs::canonicalize(
+        destination
+            .parent()
+            .ok_or_else(|| Error::new("invalid_destination"))?,
+    )?;
+    let destination = parent.join(
+        destination
+            .file_name()
+            .ok_or_else(|| Error::new("invalid_destination"))?,
+    );
+    let staging = parent.join(format!(".vox-chapter-export-{}", uuid::Uuid::now_v7()));
+    let mut builder = fs::DirBuilder::new();
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::DirBuilderExt;
+        builder.mode(0o700);
+    }
+    builder.create(&staging)?;
+    let result = (|| {
+        write(&staging)?;
+        File::open(&staging)?.sync_all()?;
+        // Only this invocation's empty reservation can be removed on failure.
+        fs::create_dir(&destination).map_err(|_| Error::new("destination_exists"))?;
+        if let Err(error) = fs::rename(&staging, &destination) {
+            let _ = fs::remove_dir(&destination);
+            return Err(error.into());
+        }
+        File::open(&parent)?.sync_all()?;
+        Ok(())
+    })();
+    if result.is_err() {
+        let _ = fs::remove_dir_all(&staging);
+    }
+    result
+}
+
 #[derive(Debug, Clone)]
 pub struct Project {
     pub path: PathBuf,
@@ -59,6 +124,7 @@ impl Project {
             chapter_batches: vec![],
             chapter_owner: None,
             shape_import: None,
+            dubbing: None,
         };
         project.write(&m)?;
         Ok(project)
@@ -105,6 +171,9 @@ impl Project {
         super::captions::validate_records(&m)?;
         super::voice_design::validate_records(&m)?;
         super::chapters::validate_records(&m)?;
+        if let Some(link) = &m.dubbing {
+            link.validate()?;
+        }
         if !super::shape_transfer::unsupported(&m, &m.draft) {
             m.draft.operation()?;
         }

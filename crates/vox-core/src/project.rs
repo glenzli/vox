@@ -1,6 +1,7 @@
 //! Independent .vox bundle, working drafts, immutable sources and explicit audio acceptance.
 mod captions;
 pub mod chapters;
+pub mod dubbing;
 pub mod materials;
 pub use captions::*;
 pub use chapters::*;

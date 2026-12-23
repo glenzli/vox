@@ -31,6 +31,9 @@ Mutations return `result.project`, `result.path`, `result.analysis` and `result.
 | `voice_preview` | Exact voice alias and optional short text; temporary sample only |
 | `begin_echo` | `path`, expected `version`, accepted `audio_id`, new external destination |
 | `review_echo` | `path`, expected `version`, original `handoff`, returned file, explicit `allow_pcm24` |
+| `open_dubbing` | Absolute `.vox` `path`, absolute `request_file` pointing to the Wave request |
+| `dubbing_status` | Existing linked project `path`; returns pending, sent, applied or cancelled |
+| `deliver_dubbing` | `path`, expected `version`, accepted `take_id`, `take_kind: "recording" \| "segment"`; optional new `destination` for standalone clip export |
 
 Read the complete initial document from the project. Preserve its options revision and versioned
 preset bindings. `production_script` uses canonical rules; `plain` speaks the authored text after explicitly configured pronunciation rules.

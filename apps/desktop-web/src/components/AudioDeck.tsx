@@ -1,16 +1,17 @@
 import { useEffect, useState } from 'react';
-import { ArrowDownToLine, AudioLines, Check, FileText, Headphones, Pause, Play, Repeat, Square, Volume2, VolumeX, X, Upload, ExternalLink } from 'lucide-react';
+import { ArrowDownToLine, AudioLines, Check, FileText, Headphones, Pause, Play, Repeat, Square, Volume2, VolumeX, X, Upload, ExternalLink, Send } from 'lucide-react';
 import type { ProjectController } from '../studio/useProject';
 import { canAcceptTake } from '../studio/useProject';
 import type { Player } from '../studio/usePlayback';
 import { allTakes, clock, duration, type Playback, type Take } from '../studio/types';
 import { useT } from '../studio/i18n';
 import * as api from '../studio/api';
+import { exportDubbingClip } from '../studio/dubbing';
 import { Button, IconButton, Modal } from './Controls';
 
 type EchoTicket = { path: string; projectId:string; audioId:string; handoff:string; source:string };
 export function takeLabel(take:Take,number:number,t:ReturnType<typeof useT>){
-  return take.origin==='echo_file_return'?t('Echo edit'):take.origin==='segment_assembly'?t('Assembled take'):take.origin.startsWith('shape_import')?t('Imported recording'):t('Synthetic speech')+' '+number;
+  return take.origin==='echo_file_return'?t('Edited audio'):take.origin==='segment_assembly'?t('Assembled take'):take.origin.startsWith('shape_import')?t('Imported recording'):t('Synthetic speech')+' '+number;
 }
 export function AudioDeck({controller,player,onSubtitles}:{controller:ProjectController;player:Player;onSubtitles:()=>void}){
   const t=useT();
@@ -78,8 +79,10 @@ export function AudioDeck({controller,player,onSubtitles}:{controller:ProjectCon
       {take&&isAccepted&&<span className={'take-state '+(isCurrent?'current':'')}><Check size={13}/>{t('Accepted')}</span>}
       <IconButton label="Discard candidate" disabled={busy||!take||isAccepted} onClick={()=>take&&void controller.mutate('discard',{audio_id:take.id})}><X size={16}/></IconButton>
       <div className="toolbar-separator"/>
-      <IconButton label="Edit in Echo" disabled={busy||!isAccepted||!take||take.source_revision!==project.source_head} onClick={()=>void beginEcho()}><ExternalLink size={16}/></IconButton>
-      <IconButton label="Return from Echo" disabled={busy||!ticket||ticket.path!==controller.snapshot?.path} onClick={()=>{setEcho(ticket);setReturned('');setAllow24(false);}}><Upload size={16}/></IconButton>
+      <IconButton label="Edit audio" disabled={busy||!isAccepted||!take||take.source_revision!==project.source_head} onClick={()=>void beginEcho()}><ExternalLink size={16}/></IconButton>
+      {take&&isAccepted&&['synthesis','segment_assembly'].includes(take.origin)&&
+        <IconButton label="Open voice clip in Wave" disabled={busy} onClick={()=>void exportDubbingClip(controller,'recording',take.id,true)}><Send size={15}/></IconButton>}
+      <IconButton label="Return edited audio" disabled={busy||!ticket||ticket.path!==controller.snapshot?.path} onClick={()=>{setEcho(ticket);setReturned('');setAllow24(false);}}><Upload size={16}/></IconButton>
       <IconButton label="Export WAV" disabled={!take||busy} onClick={()=>take&&void controller.exportTake(take.id,'wav')}><ArrowDownToLine size={16}/></IconButton>
       <IconButton label="Subtitle review" disabled={!isAccepted||busy} onClick={onSubtitles}><FileText size={16}/></IconButton>
     </header>
@@ -117,11 +120,11 @@ export function AudioDeck({controller,player,onSubtitles}:{controller:ProjectCon
       <IconButton label="Loop" active={player.state.loop} onClick={player.toggleLoop}><Repeat size={16}/></IconButton>
       <IconButton label={player.state.muted?'Unmute':'Mute'} active={player.state.muted} onClick={player.toggleMute}>{player.state.muted?<VolumeX size={16}/>:<Volume2 size={16}/>}</IconButton>
     </div>
-    {echo&&<Modal title="Return from Echo" onClose={()=>setEcho(null)} busy={busy} footer={<>
-      <Button label="Edit in Echo" disabled={busy} onClick={()=>void api.launchEcho(echo.source).catch(e=>controller.setError(api.reason(e)))}><ExternalLink size={15}/></Button>
+    {echo&&<Modal title="Return edited audio" onClose={()=>setEcho(null)} busy={busy} footer={<>
+      <Button label="Edit audio" disabled={busy} onClick={()=>void api.launchEcho(echo.source).catch(e=>controller.setError(api.reason(e)))}><ExternalLink size={15}/></Button>
       <span className="spacer"/><Button label="Save as candidate" primary disabled={busy||!returned} onClick={()=>void reviewEcho()}/>
     </>}>
-      <p className="muted">{t('Echo working copy')}</p><code className="file-path">{echo.source}</code>
+      <p className="muted">{t('Audio editing copy')}</p><code className="file-path">{echo.source}</code>
       <Button label="Choose returned WAV" onClick={()=>void api.chooseFiles(['wav']).then(files=>setReturned(files[0]??'')).catch(e=>controller.setError(api.reason(e)))}><Upload size={15}/></Button>
       {returned&&<code className="file-path">{returned}</code>}
       <label className="checkbox"><input type="checkbox" checked={allow24} onChange={e=>setAllow24(e.target.checked)}/>{t('Allow conversion from PCM24 to PCM16')}</label>

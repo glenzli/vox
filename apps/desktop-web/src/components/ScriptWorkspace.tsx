@@ -4,7 +4,7 @@ import { EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLi
 import { defaultKeymap, history, historyKeymap, indentWithTab } from '@codemirror/commands';
 import { StreamLanguage, syntaxHighlighting, HighlightStyle } from '@codemirror/language';
 import { tags } from '@lezer/highlight';
-import { BookOpen, Braces, Check, ChevronDown, FileText, Headphones, ListMusic, Pause, Play, Upload, Users, Waves, AlertCircle, Hash, RotateCcw } from 'lucide-react';
+import { BookOpen, Braces, Check, ChevronDown, FileText, Headphones, ListMusic, Pause, Play, Upload, Users, Waves, AlertCircle, Hash, RotateCcw, ArrowDownToLine, ExternalLink } from 'lucide-react';
 import type { ProjectController } from '../studio/useProject';
 import type { Analysis, ReadingBlock, Selection } from '../studio/types';
 import { useT, useLocale, errorLabel, deliveryLabel, languageLabel } from '../studio/i18n';
@@ -12,6 +12,7 @@ import * as api from '../studio/api';
 import { Button, IconButton, Modal } from './Controls';
 import { Player } from '../studio/usePlayback';
 import { clock } from '../studio/types';
+import { exportDubbingClip } from '../studio/dubbing';
 import { insertionEnding, logicalText, sourceOffset } from '../studio/scriptText';
 import scriptGuide from '../../../../docs/SPEECH_SCRIPT.md?raw';
 
@@ -60,6 +61,7 @@ function ScriptEditor({text,onChange,onSelect,prefs,navigation,disabled}:{
   const lines=useRef(new Compartment());
   const editable=useRef(new Compartment());
   const prompt=useRef(new Compartment());
+  const attributes=useRef(new Compartment());
   useEffect(()=>{
     const editor=new EditorView({
       parent:host.current!,
@@ -69,7 +71,7 @@ function ScriptEditor({text,onChange,onSelect,prefs,navigation,disabled}:{
         editable.current.of(EditorView.editable.of(!disabled)),
         prompt.current.of(placeholder(t('Write a passage, or ask the co-editor to help you begin.'))),
         highlightActiveLine(),EditorView.lineWrapping,language,syntaxHighlighting(highlighting),
-        EditorView.contentAttributes.of({'aria-label':t('Script editor'),'spellcheck':'false'}),
+        attributes.current.of(EditorView.contentAttributes.of({'aria-label':t('Script editor'),'spellcheck':'false'})),
         EditorView.updateListener.of(update=>{
           if(update.docChanged&&!external.current){
             const old=rawSource.current;
@@ -113,7 +115,10 @@ function ScriptEditor({text,onChange,onSelect,prefs,navigation,disabled}:{
   useEffect(()=>{view.current?.dispatch({effects:lines.current.reconfigure(prefs.lineNumbers?[lineNumbers(),highlightActiveLineGutter()]:[])});},[prefs.lineNumbers]);
   useEffect(()=>{view.current?.dispatch({effects:editable.current.reconfigure(EditorView.editable.of(!disabled))});},[disabled]);
   const locale=useLocale();
-  useEffect(()=>{view.current?.dispatch({effects:prompt.current.reconfigure(placeholder(t('Write a passage, or ask the co-editor to help you begin.')))});},[locale]);
+  useEffect(()=>{view.current?.dispatch({effects:[
+    prompt.current.reconfigure(placeholder(t('Write a passage, or ask the co-editor to help you begin.'))),
+    attributes.current.reconfigure(EditorView.contentAttributes.of({'aria-label':t('Script editor'),'spellcheck':'false'})),
+  ]});},[locale]);
   useEffect(()=>{
     const editor=view.current;
     if(!editor||!navigation||navigation.line<1)return;
@@ -176,6 +181,10 @@ function Segments({controller,player,onLine}:{controller:ProjectController;playe
         <span>{t(take.accepted?'Accepted':'Candidate')} {index+1}</span><small>{clock(take.duration_millis/1000)}</small>
         <IconButton label="Select this segment take" disabled={!!controller.task||controller.dirty||segment.accepted_id===take.id}
           onClick={()=>void controller.chooseSegment(take.id)}><Check size={15}/></IconButton>
+        {take.accepted&&<>
+          <IconButton label="Export voice clip" disabled={!!controller.task} onClick={()=>void exportDubbingClip(controller,'segment',take.id,false)}><ArrowDownToLine size={14}/></IconButton>
+          <IconButton label="Open voice clip in Wave" disabled={!!controller.task} onClick={()=>void exportDubbingClip(controller,'segment',take.id,true)}><ExternalLink size={14}/></IconButton>
+        </>}
       </div>)}</div>
     </article>)}
   </div>;

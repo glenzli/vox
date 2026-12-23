@@ -27,8 +27,9 @@ Vox 是独立的声音创作工作台，用于旁白、多角色对话、听力�
 1. 新建 `.vox` 项目，通过会话提出制作意图，或直接编写、导入 UTF-8 文本。可以随时选中台词，针对该段提出修改。
 2. 在同一工程会话中切换 Codex/Gemini 模型，审阅并应用 AI 的文稿及声音配置建议，也可直接选择音色、语言、语速与音效提示。
 3. 生成候选录音，试听、比较后明确采用，再导出 WAV。修改脚本后，旧录音仍然保留。
-4. 需要裁剪、淡入淡出或混音时，在 [Echo](https://github.com/glenzli/echo) 中编辑副本，
-   将导出的 WAV 返回 Vox，作为新候选试听和采用。
+4. 需要补配音时，在 [Wave](https://github.com/glenzli/wave) 中选择时间范围或插入点，
+   发起 Vox 任务，生成并采用配音后回传到 Wave，审听并应用到时间轴。
+   需要普通裁剪、淡入淡出或混音时，也可编辑录音副本，将 WAV 返回 Vox 作为新候选。
 
 ### 功能
 
@@ -43,11 +44,11 @@ Vox 是独立的声音创作工作台，用于旁白、多角色对话、听力�
 | 音色模仿 | 现场录音或导入单声道/立体声 PCM16 WAV，填写逐字参考文本并确认使用权限；可分配给旁白或任意角色 |
 | 音色设计 | 用文字描述声音，生成最多四份样音；试听后命名保存为合成参考音色，复用于默认旁白或角色 |
 | 长内容制作 | 按章节导入和编写，复用音色与发音设置；批量生成、停止与续作，只重做变化的分段；逐章采用后导出章节包，或合成带章节标记和字幕的完整音频 |
-| 字幕审阅 | 查看实测或对齐时间，逐条试听；校订文字与时间、拆分合并、导入 SRT/VTT，作为候选审阅采用；支持 Echo 编辑后的录音重新对齐 |
-| 声音工作区 | 音效、环境声、短配乐三个入口；本地生成、批量候选、循环试听、原始 WAV 导出与 Echo 编辑 |
+| 字幕审阅 | 查看实测或对齐时间，逐条试听；校订文字与时间、拆分合并、导入 SRT/VTT，作为候选审阅采用；支持编辑后的录音重新对齐 |
+| 声音工作区 | 音效、环境声、短配乐三个入口；本地生成、批量候选、循环试听、原始 WAV 导出与 Wave 编辑 |
 | 音效库 | 八种程序生成的内置音效、WAV 导入；采用后可绑定脚本音效提示 |
 | 版本与素材 | 独立项目、自动保存的工作草稿、不可变素材、明确采用的脚本与录音版本 |
-| Echo 联动 | 对录音、参考音色和音效建立独立编辑副本，保留原始素材，手动导入编辑后的 WAV |
+| Wave 联动 | 对已有时间轴发起叠加、替换、插入补配音任务；采用后的录音或分段回传审阅，支持独立片段导出，以及普通音频编辑副本 |
 | 界面 | 紧凑的图标工具栏，黑白灰主色，中英文界面，亮色、暗色和跟随系统主题 |
 
 参考音色的原始音频、逐字文本和授权确认保存在当前项目中；只有点击录音才申请麦克风权限。
@@ -57,12 +58,12 @@ Vox 是独立的声音创作工作台，用于旁白、多角色对话、听力�
 音色设计保留描述、样本文本、原始音频和本地模型回执。保存音色后，后续配音通过参考音色合成保持声音身份，
 不会每句重新设计。设计样音明确标记为合成声音，与录制或导入的真人参考分别记录。
 
-长内容的每章保存在当前 `.vox` 工程内，可继续使用脚本编辑、角色配置、分段试听和 Echo 编辑。
+长内容的每章保存在当前 `.vox` 工程内，可继续使用脚本编辑、角色配置、分段试听和音频编辑。
 批量制作使用章节集共享的配音、音效和发音设置；有差异时会先提示受影响的章节并提供同步选择。
 Markdown 按一级标题分章；一级标题不足时使用二级标题，长段落和纯文本按大小继续拆分，并保留导入原文。
 批量生成产出待审阅的录音，不自动采用；取消和失败保留已完成的分段，重试复用匹配的结果。
 意外中断的任务需明确重试。章节包只导出当前已采用版本；附带 WAV、脚本与来源清单，
-有分段实测时间或已采用的对齐结果时同时导出 SRT/VTT。Echo 编辑后的音频不沿用编辑前字幕。
+有分段实测时间或已采用的对齐结果时同时导出 SRT/VTT。编辑后的音频不沿用编辑前字幕。
 
 重新对齐时，填写与当前录音一致的台词并指定语言；模型结果先作为候选，审阅后才用于导出。
 对齐时间属于模型估计，不代表逐字识别校验。整书导出按所选章节顺序加入可配置的静音间隔，
@@ -76,10 +77,13 @@ Markdown 按一级标题分章；一级标题不足时使用二级标题，长�
 声音生成支持 1–30 秒、显式随机种子、最多四个变体和中英文描述。短配乐限定为器乐素材，完整歌曲不在 Vox 范围内。
 环境声使用音效模型；循环试听用于检查首尾衔接，不保证模型输出无缝循环。中文描述经过本地提示词准备，
 原文、实际提示词和 Runtime 回执一并保留。试听并采用后，Vox 准备用于脚本的音频副本，
-同时保留原始 WAV 供导出或 Echo 编辑。
+同时保留原始 WAV 供导出或 Wave 编辑。
 
-Echo 返回的音频先进入候选列表；24 位到 16 位 PCM 的转换需要明确选择。
-两款应用通过文件交接，各自管理项目和数据库。
+Wave 补配音请求保留原时间范围和工程版本，替换时必须满足该选区的精确时长预算。
+叠加保留源音轨的时间位置；插入按实际生成时长移动后续材料。
+普通编辑副本返回的音频先进入候选列表；24 位到 16 位 PCM 的转换需要明确选择。
+通过文件交接，各自管理工程。Echo 的声音收藏库继续独立使用，旧版 Echo 编辑接口保留兼容。
+详见 [Wave 补配音流程](docs/DUBBING.md)。
 
 ### 安装与本地运行
 
@@ -131,7 +135,8 @@ Runtime 离线时，脚本编辑和已保存音频仍可使用。
 | `crates/vox-core/src/assembly.rs` | 有界的脚本编译、PCM 组装与校验 |
 | `crates/vox-core/src/infer_runtime` | 官方 SDK、Vox 身份、本地合成与进度 |
 | `crates/vox-core/src/project` | 独立项目、草稿、不可变素材与采用流程 |
-| `crates/vox-core/src/handoff.rs` | Echo 编辑副本、显式返回与 PCM24 转换 |
+| `crates/vox-core/src/handoff.rs` | 普通编辑副本、显式返回与 PCM24 转换 |
+| `crates/vox-core/src/project/dubbing.rs` | 补配音任务、时长预算和独立片段交接 |
 | `apps/vox-cli` | 桌面应用、用户与自动化共用的 JSON 操作 |
 | `apps/desktop-web` | Rust/Tauri、React、工程会话与制作工作台 |
 | `apps/desktop` | 保留的 Qt/QML 回退预览 |
@@ -183,8 +188,10 @@ conversation share the project workspace.
 2. Switch Codex/Gemini models within the project conversation, review and apply proposals, or directly choose voices, language, pace and sound cues.
 3. Render a candidate, listen and compare, explicitly accept your preferred take, then export WAV.
    Earlier accepted takes remain available after script revisions.
-4. For trimming, fades or mixing, edit a copy in [Echo](https://github.com/glenzli/echo), then return its
-   exported WAV to Vox for review and acceptance as a new candidate.
+4. For a voiceover on existing audio, select a range or insertion point in
+   [Wave](https://github.com/glenzli/wave), start a Vox task, and return the accepted voice
+   to Wave for review and application. For ordinary trimming, fades or mixing, edit a working
+   copy and return the exported WAV to Vox as a new candidate.
 
 ### Features
 
@@ -199,11 +206,11 @@ conversation share the project workspace.
 | Reference voices | Record a microphone sample or import mono/stereo PCM16 WAV, enter its exact transcript and confirm permitted use; assign to narration or any role |
 | Voice design | Describe a voice, generate up to four samples, then audition and explicitly save a named synthetic reference for narration or roles |
 | Long-form production | Import and edit chapters, share voices and pronunciation, batch and resume generation, regenerate changed segments, then export accepted chapter packages or one recording with chapter markers and subtitles |
-| Subtitle review | Inspect measured/aligned timing, audition individual cues, correct text and timing, split/merge, or import SRT/VTT; review and accept candidates, including realignment of Echo-edited takes |
-| Sound workspaces | Separate effects, ambience and short instrumental music entries; local generation, batch candidates, loop audition, original WAV export and Echo editing |
+| Subtitle review | Inspect measured/aligned timing, audition individual cues, correct text and timing, split/merge, or import SRT/VTT; review and accept candidates, including realignment of edited takes |
+| Sound workspaces | Separate effects, ambience and short instrumental music entries; local generation, batch candidates, loop audition, original WAV export and Wave editing |
 | Sound library | Eight procedural effects and WAV import; accepted materials can be bound to script cues |
 | Versions and materials | Independent projects, autosaved drafts, immutable materials, and explicit script/audio acceptance |
-| Echo handoff | Independent editing copies for takes, voice references and sounds, preserving originals with manual WAV return |
+| Wave integration | Timeline overlay, replacement and insertion requests; return an accepted recording or segment for review, export independent voice clips, and exchange ordinary editing copies |
 | Interface | Compact icon-led tools, a neutral black/white/gray palette, English/Chinese, and light/dark/system themes |
 
 Original reference audio, exact transcripts and permitted-use confirmations stay in the project.
@@ -217,7 +224,7 @@ instead of redesigning it for each line. Designed samples are labelled synthetic
 origin from recorded or imported human references.
 
 Each chapter lives inside the current `.vox` project and reuses script editing, cast settings,
-segment audition and Echo handoff. A batch uses the collection's shared voice, cue and pronunciation
+segment audition and audio editor handoff. A batch uses the collection's shared voice, cue and pronunciation
 settings. When settings differ, a review lists the affected chapters and offers synchronization choices.
 Markdown splits at repeated level-one headings, or repeated
 level-two headings when needed; oversized sections and plain text split further by size, retaining
@@ -225,7 +232,7 @@ the original imported source. Batch output remains a candidate until reviewed an
 Cancellation and failure retain completed segments; a later batch reuses matching results.
 Unexpected interruption requires an explicit retry. Chapter packages contain only current accepted
 versions, with WAV, authored scripts and provenance metadata. SRT/VTT is included when measured
-segment timing or an accepted alignment exists. Echo edits never inherit obsolete captions.
+segment timing or an accepted alignment exists. Edited audio never inherits obsolete captions.
 
 For realignment, enter the transcript actually present in the selected recording and choose its language.
 Results remain candidates until reviewed and accepted. Timings are model estimates, not verification of
@@ -245,10 +252,15 @@ Short music is instrumental; complete songs are outside Vox’s scope. Ambience 
 Loop audition helps inspect the join; it does not guarantee seamless model output.
 Chinese descriptions use local prompt preparation; original and effective prompts and Runtime receipts
 are retained. After audition and explicit acceptance, Vox prepares a script-compatible audio copy while
-keeping the original WAV for export or Echo editing.
+keeping the original WAV for export or Wave editing.
 
-Echo returns enter the candidate list first. PCM24-to-PCM16 conversion requires an explicit choice.
-The applications exchange files and retain independent project stores and databases.
+Wave voiceover tasks retain the original time range and project revision. Replacement must fit
+the exact duration budget. Overlay preserves source timing, and insertion moves following material
+by the actual generated duration. Ordinary edited WAV returns enter the Vox candidate list first,
+with explicit PCM24-to-PCM16 conversion when needed. The applications exchange files and retain
+independent stores. Echo remains the sound collection application; preceding independent Echo
+editor versions retain the ordinary edit-copy compatibility path.
+See [Voiceover tasks with Wave](docs/DUBBING.md).
 
 ### Install and run locally
 
@@ -307,7 +319,8 @@ Console to activate changes. The credential belongs to Vox. Offline editing and 
 | `crates/vox-core/src/assembly.rs` | Bounded script compilation, PCM assembly and validation |
 | `crates/vox-core/src/infer_runtime` | Official SDK, Vox identity, local synthesis and progress |
 | `crates/vox-core/src/project` | Independent bundles, drafts, immutable materials and acceptance |
-| `crates/vox-core/src/handoff.rs` | Echo working copies, explicit return and PCM24 conversion |
+| `crates/vox-core/src/handoff.rs` | Editing copies, explicit return and PCM24 conversion |
+| `crates/vox-core/src/project/dubbing.rs` | Voiceover task identity, duration budgets and independent clip exchange |
 | `apps/vox-cli` | Shared JSON operations for the desktop, users and automation |
 | `apps/desktop-web` | Rust/Tauri and React project conversation and creative workbench |
 | `apps/desktop` | Retained Qt/QML fallback preview |

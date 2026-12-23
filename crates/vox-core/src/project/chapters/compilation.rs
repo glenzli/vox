@@ -5,7 +5,7 @@ mod tests;
 
 use super::{
     Chapter,
-    export::{publish_export, require_current_settings, require_current_source},
+    export::{require_current_settings, require_current_source},
     store::{check_version, selected_chapters, settings_digest},
 };
 use crate::{
@@ -13,7 +13,7 @@ use crate::{
     audio::decode_pcm_s16le_wav,
     project::{
         AudioRevision, Error, Manifest, Project, Result, SourceRevision, SubtitleCue,
-        SubtitleSource, SubtitleTrack,
+        SubtitleSource, SubtitleTrack, store::publish_export,
     },
 };
 use serde::{Deserialize, Serialize};

@@ -70,7 +70,7 @@ fn execute(v: &Value) -> Result<Value> {
     }
     if action == "capabilities" {
         return Ok(
-            json!({"schema":"vox.capabilities/1","project_schema":"vox.project/1","voices":voices(),"languages":["auto","Chinese","English","Japanese","Korean","German","French","Russian","Portuguese","Spanish","Italian"],"operations":["segment_plan","render_segment","accept_segment","assemble_segments","segment_playback","export_subtitles","subtitle_preview","subtitle_edit","subtitle_import","align_subtitles","accept_subtitles","discard_subtitles","generate_sound_batch","generate_voice_design_batch","accept_voice_design","discard_voice_design","chapter_list","chapter_open","chapter_add","chapter_save","chapter_rename","chapter_reorder","chapter_archive","chapter_import","chapter_shared_settings","chapter_batch","chapter_accept","chapter_export","chapter_compilation_preflight","chapter_compile","chapter_begin_echo","chapter_review_echo","import_shape_transfer","shape_transfer_receipt","restore_shape_draft","create","open","save","adopt","validate","render","cancel","accept","discard","playback","export","import_script","import_cue","import_reference","bind_reference","add_builtin","import_sound","generate_sound","accept_sound","discard_sound","bind_sound","material_file","export_material","restore_source","begin_echo","review_echo"],"forms":["narration","dialogue","listening"],"workspaces":["speech","voice_design","chapters","sfx","ambience","short_music"],"voice_design":true,"chapter_batches":true,"subtitle_alignment":true,"subtitle_editing":true,"subtitle_import":true,"chapter_compilation":true,"pronunciation_dictionary":true,"segment_candidates":true,"voice_reference":true,"sound_generation":true,"builtin_sounds":vox_core::materials::BUILTIN_SOUNDS,"acceptance":"explicit","runtime_app":"vox"}),
+            json!({"schema":"vox.capabilities/1","project_schema":"vox.project/1","voices":voices(),"languages":["auto","Chinese","English","Japanese","Korean","German","French","Russian","Portuguese","Spanish","Italian"],"operations":["segment_plan","render_segment","accept_segment","assemble_segments","segment_playback","open_dubbing","dubbing_status","deliver_dubbing","export_subtitles","subtitle_preview","subtitle_edit","subtitle_import","align_subtitles","accept_subtitles","discard_subtitles","generate_sound_batch","generate_voice_design_batch","accept_voice_design","discard_voice_design","chapter_list","chapter_open","chapter_add","chapter_save","chapter_rename","chapter_reorder","chapter_archive","chapter_import","chapter_shared_settings","chapter_batch","chapter_accept","chapter_export","chapter_compilation_preflight","chapter_compile","chapter_begin_echo","chapter_review_echo","import_shape_transfer","shape_transfer_receipt","restore_shape_draft","create","open","save","adopt","validate","render","cancel","accept","discard","playback","export","import_script","import_cue","import_reference","bind_reference","add_builtin","import_sound","generate_sound","accept_sound","discard_sound","bind_sound","material_file","export_material","restore_source","begin_echo","review_echo"],"forms":["narration","dialogue","listening"],"workspaces":["speech","voice_design","chapters","sfx","ambience","short_music"],"voice_design":true,"chapter_batches":true,"subtitle_alignment":true,"subtitle_editing":true,"subtitle_import":true,"chapter_compilation":true,"pronunciation_dictionary":true,"segment_candidates":true,"voice_reference":true,"sound_generation":true,"builtin_sounds":vox_core::materials::BUILTIN_SOUNDS,"acceptance":"explicit","runtime_app":"vox"}),
         );
     }
     if action == "probe" {
@@ -94,6 +94,13 @@ fn execute(v: &Value) -> Result<Value> {
         )?;
         return Ok(snapshot(&p, p.read()?));
     }
+    if action == "open_dubbing" {
+        let p = Project::open_dubbing(
+            Path::new(field(v, "path")?),
+            Path::new(field(v, "request_file")?),
+        )?;
+        return Ok(snapshot(&p, p.recover()?));
+    }
     let p = project(v)?;
     let m = match action {
         "open" => p.recover()?,
@@ -106,6 +113,17 @@ fn execute(v: &Value) -> Result<Value> {
             let file = p.segment_playback(field(v, "segment_id")?)?;
             let bytes = std::fs::read(&file)?;
             return Ok(json!({"file":file,"peaks":vox_core::audio::waveform_peaks(&bytes,160)?}));
+        }
+        "dubbing_status" => return Ok(json!(p.dubbing_status()?)),
+        "deliver_dubbing" => {
+            let kind = serde_json::from_value(v["take_kind"].clone())?;
+            let result = p.deliver_dubbing(
+                version(v)?,
+                kind,
+                field(v, "take_id")?,
+                v["destination"].as_str().map(Path::new),
+            )?;
+            return Ok(json!(result));
         }
         "export_subtitles" => {
             p.export_subtitles(

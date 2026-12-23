@@ -100,6 +100,8 @@ impl Project {
                 .map(|(r, accepted)| SegmentCandidatePreview {
                     id: r.id.clone(),
                     duration_millis: r.contract.duration_millis(),
+                    frame_count: r.contract.frame_count,
+                    sample_rate_hz: r.contract.sample_rate_hz,
                     accepted: *accepted,
                     source_revision: r.source_revision.clone(),
                 })

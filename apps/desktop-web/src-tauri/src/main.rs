@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod assistant;
+mod dubbing;
 mod echo;
 mod recording;
 mod titlebar;
@@ -33,6 +34,10 @@ fn requested_project() -> Option<PathBuf> {
 }
 
 fn main() {
+    if std::env::args_os().any(|arg| arg == "--dubbing-capabilities") {
+        println!("{}", dubbing::capabilities());
+        return;
+    }
     if let Some(path) = std::env::args_os()
         .skip(1)
         .collect::<Vec<_>>()
@@ -72,17 +77,25 @@ fn main() {
             std::process::exit(1);
         }
     };
+    let dubbing_request = dubbing::requested_dubbing();
     tauri::Builder::default()
         .plugin(tauri_plugin_dialog::init())
         .manage(worker::Worker::new(worker))
         .manage(assistant::Assistant::default())
         .manage(recording::Recordings::new().expect("private recording directory"))
-        .manage(LaunchProject(Mutex::new(requested_project())))
+        .manage(LaunchProject(Mutex::new(if dubbing_request.is_some() {
+            None
+        } else {
+            requested_project()
+        })))
+        .manage(dubbing::LaunchDubbing(Mutex::new(dubbing_request)))
         .invoke_handler(tauri::generate_handler![
             worker::vox_request,
             worker::vox_probe,
             worker::analyze_draft,
             launch_project,
+            dubbing::claim_dubbing_request,
+            dubbing::launch_dubbing_request,
             titlebar::align_native_titlebar,
             assistant::assistant_models,
             assistant::quota::assistant_quota,
@@ -93,6 +106,7 @@ fn main() {
             assistant::assistant_resolve,
             echo::prepare_echo,
             echo::launch_echo,
+            echo::launch_echo_clip,
             recording::stage_recording,
             recording::release_recording,
         ])
@@ -100,16 +114,23 @@ fn main() {
         .expect("Vox failed to start")
         .run(|app, event| {
             #[cfg(target_os = "macos")]
-            if let tauri::RunEvent::Opened { urls } = &event
-                && let Some(path) = urls
-                    .iter()
-                    .filter_map(|url| url.to_file_path().ok())
-                    .find(|path| is_project(path))
-            {
-                if let Ok(mut slot) = app.state::<LaunchProject>().0.lock() {
-                    *slot = Some(path);
+            if let tauri::RunEvent::Opened { urls } = &event {
+                for path in urls.iter().filter_map(|url| url.to_file_path().ok()) {
+                    if is_project(&path) {
+                        if let Ok(mut slot) = app.state::<LaunchProject>().0.lock() {
+                            *slot = Some(path);
+                        }
+                        let _ = app.emit("vox-open-project", ());
+                        break;
+                    }
+                    if dubbing::is_request_file(&path) {
+                        if let Ok(mut slot) = app.state::<dubbing::LaunchDubbing>().0.lock() {
+                            *slot = Some(path);
+                        }
+                        let _ = app.emit("vox-open-dubbing", ());
+                        break;
+                    }
                 }
-                let _ = app.emit("vox-open-project", ());
             }
             // Route macOS Quit through the existing save/close handler.
             if let tauri::RunEvent::ExitRequested {

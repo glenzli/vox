@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowDownToLine, ArrowLeft, Check, ChevronRight, CircleAlert, FileAudio, FileText, FolderOpen, History, Loader2, MessageCircle, Mic, Plus, RotateCcw, Save, Settings2, Waves, X } from 'lucide-react';
+import { ArrowDownToLine, ArrowLeft, Check, ChevronRight, CircleAlert, FileAudio, FileText, FolderOpen, History, Loader2, MessageCircle, Mic, Plus, RotateCcw, Save, Settings2, Waves, X, AudioLines } from 'lucide-react';
 import { getCurrentWindow } from '@tauri-apps/api/window';
 import { version } from '../package.json';
 import brand from '../../../assets/branding/app-icon.png';
@@ -19,6 +19,7 @@ import { AssistantConfiguration } from './components/AssistantSettings';
 import { VoicePanel } from './components/VoicePanel';
 import { MaterialsPanel } from './components/MaterialsPanel';
 import { SubtitleDialog } from './components/Subtitles';
+import { DubbingPanel } from './components/DubbingPanel';
 import './styles.css';
 
 type Preferences = {
@@ -26,8 +27,8 @@ type Preferences = {
 };
 const defaults:Preferences={locale:'system',theme:'system',editor:{lineNumbers:true,font:'ui-monospace, SFMono-Regular, Menlo, monospace',size:15},returnSends:true};
 type Inspector='chat'|'voices'|'materials';
-function Welcome({controller,onCreate,onOpen,onRecent}:{
-  controller:ProjectController;onCreate:(chat:boolean)=>void;onOpen:()=>void;onRecent:(path:string)=>void;
+function Welcome({controller,onCreate,onOpen,onRecent,onDubbing}:{
+  controller:ProjectController;onCreate:(chat:boolean)=>void;onOpen:()=>void;onRecent:(path:string)=>void;onDubbing:()=>void;
 }){
   const t=useT();
   return <main className="welcome">
@@ -49,6 +50,10 @@ function Welcome({controller,onCreate,onOpen,onRecent}:{
           <span className="welcome-action-icon"><FolderOpen size={24} strokeWidth={1.7}/></span>
           <span><strong>{t('Open project')}</strong><small>{t('Continue an existing production.')}</small></span><ChevronRight size={17}/>
         </button>
+        <button className="welcome-action" disabled={!!controller.task} onClick={onDubbing}>
+          <span className="welcome-action-icon"><AudioLines size={24} strokeWidth={1.7}/></span>
+          <span><strong>{t('Open dubbing request')}</strong><small>{t('Continue a voiceover request from Wave.')}</small></span><ChevronRight size={17}/>
+        </button>
       </div>
       <section className="recent-panel"><h2><History size={16}/>{t('Recent projects')}</h2>
         {controller.recents.length?controller.recents.map(item=><button key={item.path} className="recent-item" disabled={!!controller.task} onClick={()=>onRecent(item.path)}>
@@ -63,8 +68,8 @@ function Settings({value,onChange,onClose,assistant,chatActive}:{
   value:Preferences;onChange:(p:Preferences)=>void;onClose:()=>void;assistant:AssistantSettings;chatActive:boolean;
 }){
   const t=useT();
-  const [echo,setEcho]=useState(()=>api.readLocal<string|null>('echo.executable',null)??'');
-  function echoPath(path:string){setEcho(path);api.writeLocal('echo.executable',path.trim()||null);}
+  const [editor,setEditor]=useState(()=>api.editorExecutable()??'');
+  function editorPath(path:string){setEditor(path);api.writeLocal('wave.executable',path.trim()||null);}
   return <Modal title="Settings" onClose={onClose} footer={<Button label="Close" primary onClick={onClose}/>}>
     <div className="field-grid">
       <Field label="Interface language"><select value={value.locale} onChange={e=>onChange({...value,locale:e.target.value as Preferences['locale']})}>
@@ -87,8 +92,8 @@ function Settings({value,onChange,onClose,assistant,chatActive}:{
     <label className="checkbox"><input type="checkbox" checked={value.editor.lineNumbers} onChange={e=>onChange({...value,editor:{...value.editor,lineNumbers:e.target.checked}})}/>{t('Line numbers')}</label>
     <label className="checkbox"><input type="checkbox" checked={value.returnSends} onChange={e=>onChange({...value,returnSends:e.target.checked})}/>{t('Return sends messages')}</label>
     <AssistantConfiguration settings={assistant} disabled={chatActive}/>
-    <Field label="Echo executable"><div className="inline"><input placeholder={t('Detect automatically')} value={echo} onChange={e=>echoPath(e.target.value)} style={{flex:1}}/>
-      <IconButton label="Choose executable" onClick={()=>void api.chooseCli('Echo').then(path=>{if(path)echoPath(path);}).catch(()=>{})}><FolderOpen size={15}/></IconButton></div></Field>
+    <Field label="Audio editor executable"><div className="inline"><input placeholder={t('Detect Wave automatically')} value={editor} onChange={e=>editorPath(e.target.value)} style={{flex:1}}/>
+      <IconButton label="Choose executable" onClick={()=>void api.chooseCli('Wave').then(path=>{if(path)editorPath(path);}).catch(()=>{})}><FolderOpen size={15}/></IconButton></div></Field>
     <p className="muted">{t('Shortcuts: Cmd/Ctrl+S saves, Cmd/Ctrl+K focuses chat.')}</p>
     <div className="settings-footer"><Button label="Reset" onClick={()=>onChange(defaults)}/></div>
   </Modal>;
@@ -149,10 +154,26 @@ function Workbench(){
         }
       }catch(e){if(live)controllerRef.current.setError(api.reason(e));}
     }
+    async function openDubbingLaunch(){
+      try {
+        const path=await api.launchDubbingRequest();
+        if(!path||!live)return;
+        if(restrictions.current.chatActive||restrictions.current.recording||restrictions.current.subtitles||controllerRef.current.task){
+          controllerRef.current.setError('render_busy');return;
+        }
+        if(await controllerRef.current.openDubbing(path) && live) {
+          setInspector('voices');
+          setInitialBrief('');
+        }
+      } catch(e) { if(live)controllerRef.current.setError(api.reason(e)); }
+    }
     let unlisten:(()=>void)|undefined;
+    let unlistenDubbing:(()=>void)|undefined;
     void api.onOpenProject(()=>{void openLaunch();}).then(fn=>{if(live)unlisten=fn;else fn();}).catch(()=>{});
+    void api.onOpenDubbing(()=>{void openDubbingLaunch();}).then(fn=>{if(live)unlistenDubbing=fn;else fn();}).catch(()=>{});
     void openLaunch();
-    return()=>{live=false;unlisten?.();};
+    void openDubbingLaunch();
+    return()=>{live=false;unlisten?.();unlistenDubbing?.();};
   },[]);
   useEffect(()=>{
     if(!snapshot||!controller.document){setAnalysis(null);return;}
@@ -195,6 +216,13 @@ function Workbench(){
       setInitialBrief('');if(await controller.switchProject('open',chosen))focusChat();
     }}catch(e){controller.setError(api.reason(e));}
   }
+  async function openDubbing(){
+    if(lock)return;
+    try {
+      const [file]=await api.chooseFiles(['json']);
+      if(file&&await controller.openDubbing(file)){setInitialBrief('');setInspector('voices');}
+    } catch(e){controller.setError(api.reason(e));}
+  }
   function startCreate(mode:'chat'|'script'){if(lock)return;setName('');setBrief('');setCreate(mode);}
   async function createProject(){
     if(!create||controller.task||!name.trim())return;
@@ -235,10 +263,11 @@ function Workbench(){
           <IconButton label="Settings" onClick={()=>setSettings(true)}><Settings2 size={17}/></IconButton>
         </div>
       </header>
-      {!snapshot?<Welcome controller={controller} onCreate={chat=>startCreate(chat?'chat':'script')} onOpen={()=>void openProject()} onRecent={path=>void openProject(path)}/>:
+      {!snapshot?<Welcome controller={controller} onCreate={chat=>startCreate(chat?'chat':'script')} onOpen={()=>void openProject()} onRecent={path=>void openProject(path)} onDubbing={()=>void openDubbing()}/>:
         <div className="workbench">
           <ProjectNavigator controller={controller} onLine={navigate} onFocusChat={focusChat} switchLocked={chatActive||recording||subtitles}/>
           <main className="editor-column" key={documentId}>
+            {snapshot.project.dubbing&&<DubbingPanel key={documentId} controller={controller} player={player} locked={lock} onConversation={focusChat}/>}
             <ScriptWorkspace controller={controller} analysis={analysis} player={player} prefs={prefs.editor}
               onSelect={setSelection} navigation={navigation} onNavigate={navigate}/>
             <AudioDeck controller={controller} player={player} onSubtitles={()=>setSubtitles(true)}/>

@@ -191,4 +191,6 @@ pub struct Manifest {
     pub chapter_owner: Option<super::ChapterOwner>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub shape_import: Option<super::shape_transfer::ImportReceipt>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dubbing: Option<super::dubbing::DubbingLink>,
 }

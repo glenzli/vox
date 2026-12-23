@@ -4,7 +4,10 @@ use super::{
 };
 use crate::{
     handoff::Ticket,
-    project::{Error, Manifest, Project, Result},
+    project::{
+        Error, Manifest, Project, Result,
+        store::{publish_export, validate_destination},
+    },
 };
 use std::{fs, io::Write, path::Path};
 
@@ -207,70 +210,4 @@ fn write_caption(
     file.write_all(track.serialize(format)?.as_bytes())?;
     file.sync_all()?;
     Ok(())
-}
-
-/// Resolve the parent before creating anything, including through a symlink.
-/// Exports cannot write generated files into the source project or its children.
-pub(super) fn validate_destination(project: &Project, destination: &Path) -> Result<()> {
-    if !destination.is_absolute() {
-        return Err(Error::new("invalid_destination"));
-    }
-    let parent = destination
-        .parent()
-        .ok_or_else(|| Error::new("invalid_destination"))?;
-    if destination.file_name().is_none() {
-        return Err(Error::new("invalid_destination"));
-    }
-    let parent = fs::canonicalize(parent).map_err(|_| Error::new("invalid_destination"))?;
-    if !parent.is_dir() || parent.starts_with(&project.path) {
-        return Err(Error::new("invalid_destination"));
-    }
-    if fs::symlink_metadata(destination).is_ok() {
-        return Err(Error::new("destination_exists"));
-    }
-    Ok(())
-}
-
-/// Both collection exports use the same cleanup and no-clobber publication path.
-pub(super) fn publish_export(
-    project: &Project,
-    destination: &Path,
-    write: impl FnOnce(&Path) -> Result<()>,
-) -> Result<()> {
-    validate_destination(project, destination)?;
-    let parent = fs::canonicalize(
-        destination
-            .parent()
-            .ok_or_else(|| Error::new("invalid_destination"))?,
-    )?;
-    let destination = parent.join(
-        destination
-            .file_name()
-            .ok_or_else(|| Error::new("invalid_destination"))?,
-    );
-    let staging = parent.join(format!(".vox-chapter-export-{}", uuid::Uuid::now_v7()));
-    let mut builder = fs::DirBuilder::new();
-    #[cfg(unix)]
-    {
-        use std::os::unix::fs::DirBuilderExt;
-        builder.mode(0o700);
-    }
-    builder.create(&staging)?;
-    let result = (|| {
-        write(&staging)?;
-        fs::File::open(&staging)?.sync_all()?;
-        // This reservation fails if any kind of destination already exists.
-        // Only this invocation's empty reservation can be removed on failure.
-        fs::create_dir(&destination).map_err(|_| Error::new("destination_exists"))?;
-        if let Err(error) = fs::rename(&staging, &destination) {
-            let _ = fs::remove_dir(&destination);
-            return Err(error.into());
-        }
-        fs::File::open(&parent)?.sync_all()?;
-        Ok(())
-    })();
-    if result.is_err() {
-        let _ = fs::remove_dir_all(&staging);
-    }
-    result
 }

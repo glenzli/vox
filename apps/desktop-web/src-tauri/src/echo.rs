@@ -1,4 +1,4 @@
-//! The independent Echo editor handoff is deliberately file based.
+//! Wave and compatible independent audio editors receive files.
 use std::{
     fs,
     path::{Path, PathBuf},
@@ -21,18 +21,36 @@ pub fn prepare_echo(app: AppHandle) -> Result<PathBuf, String> {
     Ok(root.join(uuid::Uuid::now_v7().to_string()))
 }
 
-fn candidates(configured: Option<&str>) -> Vec<PathBuf> {
+fn candidates(configured: Option<&str>, legacy: Option<&str>, dubbing: bool) -> Vec<PathBuf> {
     if let Some(path) = configured
         .filter(|value| !value.is_empty())
         .map(PathBuf::from)
     {
         return vec![path];
     }
-    if let Some(path) = std::env::var_os("VOX_ECHO_BINARY").map(PathBuf::from) {
+    if let Some(path) = std::env::var_os("VOX_WAVE_BINARY").map(PathBuf::from) {
         return vec![path];
     }
-    let mut candidates = vec![PathBuf::from("/Applications/Echo.app/Contents/MacOS/Echo")];
-    if let Some(home) = std::env::home_dir() {
+    let home = std::env::home_dir();
+    let mut candidates = vec![PathBuf::from("/Applications/Wave.app/Contents/MacOS/Wave")];
+    if let Some(home) = &home {
+        candidates.push(home.join("Applications/Wave.app/Contents/MacOS/Wave"));
+        candidates
+            .push(home.join("lab/.wave-local-build/current-debug/Wave.app/Contents/MacOS/Wave"));
+    }
+    // The voice-clip entry targets Wave. Existing source-WAV editing can
+    // still use the independent editor in legacy Echo installations.
+    if dubbing {
+        return candidates;
+    }
+    if let Some(path) = legacy.filter(|value| !value.is_empty()).map(PathBuf::from) {
+        candidates.push(path);
+    }
+    if let Some(path) = std::env::var_os("VOX_ECHO_BINARY").map(PathBuf::from) {
+        candidates.push(path);
+    }
+    candidates.push(PathBuf::from("/Applications/Echo.app/Contents/MacOS/Echo"));
+    if let Some(home) = home {
         candidates.push(home.join("Applications/Echo.app/Contents/MacOS/Echo"));
         candidates
             .push(home.join("lab/.echo-local-build/current-debug/Echo.app/Contents/MacOS/Echo"));
@@ -53,20 +71,47 @@ fn candidates(configured: Option<&str>) -> Vec<PathBuf> {
 }
 
 #[tauri::command]
-pub async fn launch_echo(source: String, executable: Option<String>) -> Result<(), String> {
+pub async fn launch_echo(
+    source: String,
+    executable: Option<String>,
+    legacy_executable: Option<String>,
+) -> Result<(), String> {
     let source = PathBuf::from(source)
         .canonicalize()
         .map_err(|_| "audio_missing")?;
     if source.extension().and_then(|v| v.to_str()) != Some("wav") || !source.is_file() {
         return Err("invalid_audio".into());
     }
+    launch(source, executable, legacy_executable, false).await
+}
+
+#[tauri::command]
+pub async fn launch_echo_clip(
+    result_file: String,
+    executable: Option<String>,
+) -> Result<(), String> {
+    let file = PathBuf::from(result_file)
+        .canonicalize()
+        .map_err(|_| "audio_missing")?;
+    if file.file_name().and_then(|v| v.to_str()) != Some("result.json") || !file.is_file() {
+        return Err("invalid_dubbing_file".into());
+    }
+    launch(file, executable, None, true).await
+}
+
+async fn launch(
+    source: PathBuf,
+    executable: Option<String>,
+    legacy_executable: Option<String>,
+    dubbing: bool,
+) -> Result<(), String> {
     let mut selected = None;
     let mut error = "echo_unavailable".to_owned();
-    for path in candidates(executable.as_deref())
+    for path in candidates(executable.as_deref(), legacy_executable.as_deref(), dubbing)
         .into_iter()
         .filter(|p| p.is_absolute() && p.is_file())
     {
-        match validate(&path).await {
+        match validate(&path, dubbing).await {
             Ok(binary) => {
                 selected = Some(binary);
                 break;
@@ -76,7 +121,7 @@ pub async fn launch_echo(source: String, executable: Option<String>) -> Result<(
     }
     let binary = selected.ok_or(error)?;
     let mut child = Command::new(binary)
-        .arg("--edit")
+        .arg(if dubbing { "--vox-clip" } else { "--edit" })
         .arg(&source)
         .current_dir(source.parent().unwrap_or(Path::new("/")))
         .stdin(Stdio::null())
@@ -90,7 +135,7 @@ pub async fn launch_echo(source: String, executable: Option<String>) -> Result<(
     Ok(())
 }
 
-async fn validate(path: &Path) -> Result<PathBuf, String> {
+async fn validate(path: &Path, dubbing: bool) -> Result<PathBuf, String> {
     let binary = path.canonicalize().map_err(|_| "echo_unavailable")?;
     // Older Echo releases interpret a flag as a Catalog path. Retain the old
     // desktop's exact preflight before executing either entry.
@@ -144,6 +189,9 @@ async fn validate(path: &Path) -> Result<PathBuf, String> {
         || caps["discovery_creates_session"] != false
     {
         return Err("echo_unsupported".into());
+    }
+    if dubbing && caps["vox_dubbing_schema"] != vox_core::project::dubbing::REQUEST_SCHEMA {
+        return Err("echo_dubbing_unsupported".into());
     }
     Ok(binary)
 }

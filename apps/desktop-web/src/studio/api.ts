@@ -12,6 +12,9 @@ export const probeRuntime = () => invoke<{ ready: boolean; error?: string }>('vo
 export const analyze = (document: Document) => invoke<Analysis>('analyze_draft', { document });
 export const launchProject = () => invoke<string | null>('launch_project');
 export const onOpenProject = (callback: () => void) => listen('vox-open-project', callback);
+export const launchDubbingRequest = () => invoke<string | null>('launch_dubbing_request');
+export const onOpenDubbing = (callback: () => void) => listen('vox-open-dubbing', callback);
+export const claimDubbingRequest = (requestFile: string) => invoke<[string,string]>('claim_dubbing_request',{requestFile});
 export const models = (provider: AssistantProvider, executable: string | null) => invoke<ModelCatalog>('assistant_models', { provider, executable });
 export const quota = (provider:AssistantProvider,executable:string|null) => invoke<QuotaSnapshot>('assistant_quota',{provider,executable});
 export const history = (snapshot: Snapshot) => invoke<Conversation>('assistant_history', { path: snapshot.path, projectId: snapshot.project.id });
@@ -63,8 +66,10 @@ export async function choosePackage(name: string) {
   return await save({ defaultPath: name.replace(/[/:\\]/g, '-') });
 }
 export const wavUrl = (file: string) => convertFileSrc(file);
+export const editorExecutable = () => readLocal<string|null>('wave.executable',null);
 export const prepareEcho = () => invoke<string>('prepare_echo');
-export const launchEcho = (source: string) => invoke<void>('launch_echo', { source, executable:readLocal<string|null>('echo.executable',null) });
+export const launchEcho = (source: string) => invoke<void>('launch_echo', { source, executable:editorExecutable(),legacyExecutable:readLocal<string|null>('echo.executable',null) });
+export const launchEchoClip = (resultFile: string) => invoke<void>('launch_echo_clip', { resultFile, executable:editorExecutable() });
 export const stageRecording = (bytes:Uint8Array) => invoke<Playback>('stage_recording',bytes);
 export const releaseRecording = (file:string) => invoke<void>('release_recording',{file});
 export function reason(error: unknown) { return error instanceof Error ? error.message : String(error); }

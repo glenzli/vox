@@ -56,10 +56,14 @@ workbench identifies differing settings before a batch starts and lets the user
 review the affected chapters, publish the selected chapter's settings to the
 collection, or confirm using the collection settings.
 
-The Echo boundary remains file-based. Vox makes a source-pinned working copy,
-validates the selected Echo executable's independent editor capability before
+The audio editor boundary remains file-based. Vox makes a source-pinned working copy,
+validates the selected Wave or compatible legacy Echo executable's independent editor capability before
 launch, and admits returned WAV as a new candidate with explicit PCM conversion
 when needed. Voice and sound material copies also open in the independent editor.
+For existing timeline material, Wave can send an overlay, replacement or insertion
+request. Vox opens a persistent linked project and returns a reviewed, explicitly
+accepted recording or segment. Independent clips can also be exported to Wave.
+See [Voiceover tasks with Wave](DUBBING.md).
 No other application database is shared. Shape transfer/import actions are
 retired from the new desktop. Historical receipt data and the old reader remain
 in the compatibility code, alongside the original license attribution.
@@ -86,6 +90,6 @@ signed preview are outside the checkout. `VOX_LOCAL_BUILD_ROOT`,
 `./scripts/build_and_promote_debug.sh --qt` to rebuild the Qt implementation.
 
 The installed CLI tools and Infer Runtime are discovered independently. Use the
-settings panel for Codex/Gemini executable selection and Echo editor selection.
+settings panel for Codex/Gemini executable selection and Wave editor selection.
 Vox continues to use its standard managed local Runtime credential path; an
 operator may also use the existing `VOX_INFER_CREDENTIAL_FILE` override.
