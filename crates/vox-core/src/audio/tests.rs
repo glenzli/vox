@@ -72,3 +72,62 @@ fn malformed_lengths_formats_and_empty_audio_fail_closed() {
         parse_pcm_s16le_wav(&wav(24_000, 1, 0), AudioOriginDisclosure::SyntheticSpeech).is_err()
     );
 }
+
+fn reference_peaks(bytes: &[u8], bins: usize) -> Vec<f32> {
+    let (_, pcm) =
+        super::decode_pcm_s16le_wav(bytes, AudioOriginDisclosure::ImportedUnverified).unwrap();
+    let samples = pcm.len() / 2;
+    let bins = bins.clamp(1, 512).min(samples);
+    let mut peaks = vec![0.0_f32; bins];
+    for (index, sample) in pcm.chunks_exact(2).enumerate() {
+        let value = f32::from(i16::from_le_bytes([sample[0], sample[1]])) / 32768.0;
+        let bin = index * bins / samples;
+        peaks[bin] = peaks[bin].max(value.abs());
+    }
+    peaks
+}
+
+#[test]
+fn waveform_bins_preserve_exact_boundaries_and_full_negative_amplitude() {
+    for channels in [1, 2] {
+        for frames in [1, 2, 7, 159, 160, 161, 513, 1001] {
+            let mut bytes = wav(24_000, channels, frames);
+            let midpoint = (bytes.len() - 44) / 4;
+            for (index, sample) in bytes[44..].chunks_exact_mut(2).enumerate() {
+                let magnitude = (index * 13) as i16;
+                let value = if index == midpoint {
+                    i16::MIN
+                } else if index % 2 == 0 {
+                    -magnitude
+                } else {
+                    magnitude
+                };
+                sample.copy_from_slice(&value.to_le_bytes());
+            }
+            for bins in [0, 1, 3, 7, 160, 512, 1000, usize::MAX] {
+                assert_eq!(
+                    super::waveform_peaks(&bytes, bins).unwrap(),
+                    reference_peaks(&bytes, bins)
+                );
+            }
+        }
+    }
+    assert!(super::waveform_peaks(&wav(24_000, 1, 0), 160).is_err());
+}
+
+#[test]
+#[ignore = "synthetic performance measurement; run explicitly in release mode"]
+fn benchmark_waveform_preview() {
+    let mut bytes = wav(24_000, 2, 24_000 * 120);
+    for (index, sample) in bytes[44..].chunks_exact_mut(2).enumerate() {
+        sample.copy_from_slice(&(index.wrapping_mul(139) as i16).to_le_bytes());
+    }
+    let start = std::time::Instant::now();
+    for _ in 0..20 {
+        std::hint::black_box(super::waveform_peaks(std::hint::black_box(&bytes), 160).unwrap());
+    }
+    eprintln!(
+        "waveform_preview: 120s stereo, 20 iterations: {:?}",
+        start.elapsed()
+    );
+}

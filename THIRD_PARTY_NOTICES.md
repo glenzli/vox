@@ -17,3 +17,16 @@ Original imagegen artwork and prompts remain in `assets/branding`. Icon Forge (M
 normalizes the app assets. Interface SVGs were authored for Vox; no icon font is required.
 Echo remains a separate executable and supported file/protocol boundary. No Echo DSP, Catalog,
 project store or linked native engine is copied into Vox.
+
+The Rust/Web desktop uses Tauri, React, CodeMirror and Lucide's permissively licensed icon set
+under their respective upstream licenses; the exact packages are pinned in its Cargo and npm locks.
+The native Gemini ACP session and model-catalog grouping follow Storybook Co-Editor's MIT-licensed
+integration (`storybook-co-editor`, revision `7db0a67`, including current local development sources
+inspected on 2026-12-23). Vox uses its own draft operation interface. Codex App Server and
+Antigravity CLI are separately installed programs and keep their own licenses and login.
+
+Storybook Co-Editor is copyright (c) 2026 Glen Li and MIT licensed. Its permission notice
+matches the [Vox MIT license](LICENSE).
+The packaged release includes a dependency inventory, license texts, and corresponding
+MPL-licensed dependency source. Repository-level license provenance for packages that omit
+those files is recorded in [docs/licenses/upstream](docs/licenses/upstream/README.md).

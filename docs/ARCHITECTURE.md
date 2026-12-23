@@ -1,6 +1,13 @@
 # Vox ownership and durability
 
-CLI and native desktop call the same `vox-core` use cases. QML owns interaction and appearance,
+The default development desktop is the Tauri/Rust workbench in `apps/desktop-web`.
+Its WebView owns composition and review, while its native process owns conversation isolation,
+CLI transport and scoped local media. The same `vox-core` and versioned JSON operations remain
+authoritative for project data. See [Workbench](WORKBENCH.md) for the conversation and build boundaries.
+
+## Retained Qt desktop interaction
+
+CLI and both desktops call the same `vox-core` use cases. QML owns the retained preview's interaction and appearance,
 never project commit authority. `WorkerClient` owns correlated process requests and cancellation;
 `DesktopBackend` fences responses by project and draft identity. A separate probe worker keeps
 an unavailable Runtime from blocking local project work.
@@ -97,7 +104,7 @@ next variation from starting.
 creation of an independent project. It preserves original manifest/material objects, accepted
 Shape audio with its historical source pin, and separate unaccepted writing/speech drafts. Replay
 never overwrites later edits. Unsupported imported settings remain visible and non-executable;
-CLI and desktop share the same use case, with visible draft restoration in the sidebar. See
+The legacy CLI and Qt fallback retain the import and recovery contract. The Tauri bridge rejects Shape-specific import and restoration actions. Existing Vox projects retain their historical metadata. See
 [Shape transfer](SHAPE_TRANSFER.md) for the file and selection-hash boundary.
 
 ## Persistent segment production

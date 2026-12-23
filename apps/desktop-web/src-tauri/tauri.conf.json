@@ -1,0 +1,38 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "Vox",
+  "version": "0.1.0",
+  "identifier": "dev.vox.workbench",
+  "mainBinaryName": "Vox",
+  "build": {
+    "devUrl": "http://127.0.0.1:5177",
+    "frontendDist": "../dist",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build"
+  },
+  "app": {
+    "windows": [{
+      "label": "main",
+      "title": "Vox",
+      "width": 1370,
+      "height": 880,
+      "minWidth": 960,
+      "minHeight": 650,
+      "resizable": true,
+      "titleBarStyle": "Overlay",
+      "hiddenTitle": true,
+      "trafficLightPosition": { "x": 16, "y": 23 }
+    }],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost; img-src 'self' data: blob:; font-src 'self'; style-src 'self' 'unsafe-inline'; media-src 'self' asset: http://asset.localhost https://asset.localhost blob:; script-src 'self'",
+      "assetProtocol": { "enable": true, "scope": [] }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["app"],
+    "externalBin": ["binaries/vox-cli"],
+    "icon": ["icons/app-icon.icns", "icons/app-icon.png", "icons/app-icon.ico"],
+    "macOS": { "minimumSystemVersion": "11.0" }
+  }
+}

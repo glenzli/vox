@@ -3,9 +3,8 @@
 ## First independent production slice
 
 - Independent `.vox` projects, recoverable working drafts and exact source/audio revisions.
-- Bounded Shape-to-Vox transfers into independent projects: exact accepted text/audio, historical
-  source pins, separate unfinished writing/speech drafts, cue bytes and visible draft restoration.
-- Plain narration and Shape-compatible multi-role scripts, listening repeats, pauses, delivery
+- Read compatibility for historic imported projects, including accepted audio, source pins, cue bytes and provenance.
+- Plain narration and multi-role production scripts, listening repeats, pauses, delivery
   and explicit sound-cue bindings.
 - Own Infer Runtime App, nine voice presets, local synthesis, segment progress and stop after
   the current segment. Whole-render retry cache remains in-process. Segment production keeps immutable candidates and explicit selections in the project.
@@ -42,18 +41,25 @@
 - Complete songs and singing production are outside the product scope.
 
 Implementation, focused checks, packaged checks and real Runtime/Echo evidence are recorded
-separately in [validation](docs/VALIDATION.md). Source implementation is not a public release.
+in [validation](docs/VALIDATION.md). The first macOS release is described in [release notes](docs/RELEASE.md).
+
+## AI-native desktop workbench
+
+- Rust/Tauri and React share the current Vox core and CLI. Keep the Qt preview as a development fallback.
+- Project conversation co-edits a reviewed private script draft, voice/cue bindings and local synthesis actions.
+  Codex App Server and Antigravity ACP offer independent exact model and effort selection.
+- Preserve the production editor, segment candidates, chapter organization, audio/material review and Echo file exchange.
+- New desktop production has no Shape transfer entry. Historic import metadata remains readable in existing Vox projects.
+- Next, deepen chapter-level conversation and audio-informed review within the capabilities of local tools.
 
 ## Subsequent forms
 
 Production labels guide authoring without restricting the grammar to a genre. New narration,
 dialogue and listening templates reuse the same pipeline. Larger forms need real contracts:
 
-1. Broader Shape project migration beyond the implemented selected speech transfer, with explicit
-   material selection and independently accepted compatibility.
-2. Performance-driven voice conversion with its own audio-to-audio contract, distinct from reference cloning.
-3. Time-aligned or video-led dubbing with its own media and synchronization boundary.
-4. Native Echo completion receipts/live return after proving the bounded file workflow.
+1. Performance-driven voice conversion with its own audio-to-audio contract, distinct from reference cloning.
+2. Time-aligned or video-led dubbing with its own media and synchronization boundary.
+3. Native Echo completion receipts/live return after proving the bounded file workflow.
    Advanced adjustment and mixing remain Echo responsibilities.
 
 Do not add generic plugin machinery, duplicate Echo's editor, or couple application databases

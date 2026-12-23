@@ -227,18 +227,47 @@ fn accepted_alternatives_can_be_reselected_across_exact_source_revisions() {
     let mut d = m.draft;
     d.text = "Keep.\n[pause: 0.1s]\nChanged.".into();
     let m = f.source(d);
-    let m = f.project.accept_segment(m.version, &first).unwrap();
+    f.project.accept_segment(m.version, &first).unwrap();
+    let m = f.generate(0, 3);
     let plan = f.project.segment_plan().unwrap();
     assert_eq!(plan.segments[0].accepted_id.as_ref(), Some(&first));
     assert_eq!(
         plan.segments[0]
             .candidates
             .iter()
-            .filter(|c| c.accepted)
-            .count(),
-        2
+            .map(|c| (c.id.as_str(), c.accepted))
+            .collect::<Vec<_>>(),
+        [
+            (m.segment_candidates[0].id.as_str(), false),
+            (first.as_str(), true),
+            (second.as_str(), true)
+        ]
     );
     assert_eq!(m.accepted_segments.len(), 2);
+}
+
+#[test]
+fn a_segment_requires_the_exact_source_pin_and_an_accepted_selection() {
+    let f = Fixture::new();
+    f.source(production("First source."));
+    f.generate(0, 1);
+    let mut m = f.source(production("Second source."));
+    super::validate_records(&m).unwrap();
+
+    let pending = &m.segment_candidates[0];
+    m.segment_selections
+        .insert(pending.key.clone(), pending.id.clone());
+    assert_eq!(
+        super::validate_records(&m).unwrap_err().code,
+        "invalid_segment"
+    );
+    m.segment_selections.clear();
+
+    m.segment_candidates[0].source_revision = m.source_head.clone().unwrap();
+    assert_eq!(
+        super::validate_records(&m).unwrap_err().code,
+        "invalid_segment"
+    );
 }
 
 #[test]
@@ -599,4 +628,50 @@ fn reference_identity_change_invalidates_only_the_selected_role() {
     assert!(changed.ready && !changed.adopted);
     assert_ne!(changed.segments[0].key, original.segments[0].key);
     assert_eq!(changed.segments[1].key, original.segments[1].key);
+}
+
+#[test]
+#[ignore = "synthetic performance measurement; run explicitly in release mode"]
+fn benchmark_segment_history_validation() {
+    let f = Fixture::new();
+    f.source(Document {
+        text: "A sentence. ".repeat(1000),
+        ..Document::default()
+    });
+    let mut m = f.generate(0, 1);
+    let source = m.sources[0].clone();
+    for _ in 1..128 {
+        let mut revision = source.clone();
+        revision.id = uuid::Uuid::now_v7().to_string();
+        m.sources.push(revision);
+    }
+    let mut record = m.segment_candidates[0].clone();
+    record.source_revision = m.sources.last().unwrap().id.clone();
+    m.segment_candidates.clear();
+    for _ in 0..2048 {
+        let mut revision = record.clone();
+        revision.id = uuid::Uuid::now_v7().to_string();
+        m.segment_candidates.push(revision);
+    }
+    let start = std::time::Instant::now();
+    for _ in 0..20 {
+        super::validate_records(std::hint::black_box(&m)).unwrap();
+    }
+    eprintln!(
+        "segment_history_validation: 128 sources of 12000 bytes, 2048 candidates, 20 iterations: {:?}",
+        start.elapsed()
+    );
+    let passages = f.project.segment_plan_for(&m).unwrap().segments.len();
+    let start = std::time::Instant::now();
+    for _ in 0..20 {
+        std::hint::black_box(
+            f.project
+                .segment_plan_for(std::hint::black_box(&m))
+                .unwrap(),
+        );
+    }
+    eprintln!(
+        "segment_plan: {passages} passages, 2048 candidates, 20 iterations: {:?}",
+        start.elapsed()
+    );
 }

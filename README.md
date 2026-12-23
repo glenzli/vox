@@ -4,22 +4,28 @@
 
 ## 简体中文
 
-**脚本驱动的配音制作。**
+**与 AI 一起创作声音。**
 
-Vox 是独立的 Qt 桌面应用，用于旁白、多角色对话、听力材料和声音素材制作。从脚本编写、音色选择、
-本地合成到试听、采用与导出，保留每一版脚本和已采用的录音。当前为开发预览，尚未发布正式版本；
-最初验证的平台为 macOS Apple Silicon。
+Vox 是独立的声音创作工作台，用于旁白、多角色对话、听力材料和声音素材制作。通过 Rust/Tauri 和 Web 前端，
+在持久工程会话中与 Codex 或 Gemini 一起写稿、安排音色和演绎，审阅修改后进行本地配音、试听、采用和导出。
+每版脚本与已采用录音独立保留。
+
+[下载 Vox v0.1.0（macOS）](https://github.com/glenzli/vox/releases/tag/v0.1.0) · [发行说明](docs/RELEASE.md)
+
+首个发行版面向 Apple Silicon Mac，内置 Vox CLI。声音生成需要本机 Infer Runtime 及 Vox 独立授权，AI 会话使用已登录的 Codex 或 Google Antigravity CLI。脚本编辑和已保存音频可以离线使用。
 
 ### 界面预览
 
-![Vox 中文亮色界面：脚本高亮、角色音色和录音版本](docs/screenshots/editor-light-zh.png)
+![Vox 中文亮色界面，带语法高亮、行号、角色音色和录音版本](docs/screenshots/workbench-light-zh.webp)
 
-脚本编辑、角色配音和录音版本集中在一个工作区。截图来自 macOS 开发预览的独立演示项目。
+![Vox 英文暗色界面，按角色和重复段组织的阅读视图与 Codex 会话](docs/screenshots/workbench-dark-en.webp)
+
+两张截图来自新版 Vox 的同一个独立双语听力示例。界面集中了章节、脚本、参考音色、录音和会话。英文截图展示了 Codex 对该脚本的实际审阅。
 
 ### 制作流程
 
-1. 新建 `.vox` 项目，编写或导入 UTF-8 文本，选择旁白、对话或听力模板。
-2. 为默认旁白和各角色选择预设音色或参考音色，设置配音语言、语速与音效提示。
+1. 新建 `.vox` 项目，通过会话提出制作意图，或直接编写、导入 UTF-8 文本。可以随时选中台词，针对该段提出修改。
+2. 在同一工程会话中切换 Codex/Gemini 模型，审阅并应用 AI 的文稿及声音配置建议，也可直接选择音色、语言、语速与音效提示。
 3. 生成候选录音，试听、比较后明确采用，再导出 WAV。修改脚本后，旧录音仍然保留。
 4. 需要裁剪、淡入淡出或混音时，在 [Echo](https://github.com/glenzli/echo) 中编辑副本，
    将导出的 WAV 返回 Vox，作为新候选试听和采用。
@@ -29,7 +35,8 @@ Vox 是独立的 Qt 桌面应用，用于旁白、多角色对话、听力材料
 | 功能 | 当前支持 |
 | --- | --- |
 | 脚本编辑 | 语法高亮、逻辑行号、自动换行；阅读页按角色台词和重复段分组，可定位原文；脚本区字体和字号可独立设置、预览与重置 |
-| 多角色配音 | 复用 Shape 的脚本语法，支持角色、演绎、场景、停顿、音效与重复；重复片段重放同一份 PCM，不重复调用模型 |
+| AI 协作 | 独立 Codex/Gemini 配置，实时模型目录、推理级别切换、工程会话续接与修改审阅；合成和导出需明确触发 |
+| 多角色配音 | 支持角色、演绎、场景、停顿、音效与重复；重复片段重放同一份 PCM，不重复调用模型 |
 | 分段制作 | 单段生成与重生成、候选比较、逐段采用；复用文字与设置完全相同的段落，拼装成新的整段候选；按实际音频时长导出 SRT/VTT |
 | 读音词典 | 项目内保存原词与读法，可限定语言或角色；只改变送入合成的文字，脚本原文保持不变 |
 | 预设音色 | 九种预设音色，可自动识别或明确指定配音语言 |
@@ -51,6 +58,7 @@ Vox 是独立的 Qt 桌面应用，用于旁白、多角色对话、听力材料
 不会每句重新设计。设计样音明确标记为合成声音，与录制或导入的真人参考分别记录。
 
 长内容的每章保存在当前 `.vox` 工程内，可继续使用脚本编辑、角色配置、分段试听和 Echo 编辑。
+批量制作使用章节集共享的配音、音效和发音设置；有差异时会先提示受影响的章节并提供同步选择。
 Markdown 按一级标题分章；一级标题不足时使用二级标题，长段落和纯文本按大小继续拆分，并保留导入原文。
 批量生成产出待审阅的录音，不自动采用；取消和失败保留已完成的分段，重试复用匹配的结果。
 意外中断的任务需明确重试。章节包只导出当前已采用版本；附带 WAV、脚本与来源清单，
@@ -73,27 +81,37 @@ Markdown 按一级标题分章；一级标题不足时使用二级标题，长�
 Echo 返回的音频先进入候选列表；24 位到 16 位 PCM 的转换需要明确选择。
 两款应用通过文件交接，各自管理项目和数据库。
 
-### 本地运行
+### 安装与本地运行
 
-需要 Rust 1.96+、CMake 3.28+、Ninja，以及包含 Quick、Quick Controls、Multimedia、SVG 和
-Linguist Tools 的 Qt 6.9+。首次构建先联网下载锁定的依赖（包括固定版本的 Infer Runtime SDK），
-之后构建脚本使用离线 Cargo 缓存。无需本机 Infer Runtime 源码检出或预置 SDK 缓存。
+从 GitHub Release 下载 DMG，打开并将 Vox 拖入 Applications。也可解压 ZIP 直接运行。发行包已进行本地签名，尚未通过 Apple 公证，首次启动时可能需要在 macOS 系统设置中允许打开。
+
+如果希望从源码构建：
+
+需要 macOS、Rust 1.96+、Node.js 22.12+ 或 24+ 和 npm。首次构建先下载两套锁定的 Cargo 依赖
+（含正式 Infer Runtime SDK），前端依赖由构建脚本安装在仓库外。Qt 回退版另需 CMake 3.28+、Ninja 和 Qt 6.9+。
 
 ```sh
 cargo fetch --locked
-./scripts/build_and_promote_debug.sh
+cargo fetch --locked --manifest-path apps/desktop-web/src-tauri/Cargo.toml
+./scripts/build_and_promote_debug.sh --web
 ./scripts/run_debug.sh
 ./scripts/run_debug.sh /absolute/path/MyProject.vox
 ```
 
-构建产物和当前 Debug 应用默认放在仓库旁的 `.vox-local-build`。可使用 `VOX_LOCAL_BUILD_ROOT`、
-`VOX_BUILD_DIR` 和 `VOX_CARGO_TARGET_DIR` 指定其他仓库外路径。应用包包含 `vox-cli`；
-开发机器仍需安装 Qt。可分发打包、签名公证与正式发布另行进行。
+构建产物和 Debug 应用默认放在仓库旁的 `.vox-local-build`。可通过 `VOX_LOCAL_BUILD_ROOT`、
+`VOX_WEB_BUILD_DIR` 与 `VOX_CARGO_TARGET_DIR` 指定仓库外路径。应用内置 `vox-cli`。
+使用 `./scripts/build_and_promote_debug.sh --qt` 构建 Qt 版本，或 `./scripts/run_debug.sh --qt` 打开原预览。
+
+#### AI 服务
+
+在设置中分别配置 Codex CLI 和 Google Antigravity CLI（Gemini）。Vox 自动发现本机安装，也支持指定绝对路径。
+使用已登录的本机 CLI 获取真实模型目录，会话底部可切换服务、模型及可用推理级别。选择的服务会接收会话与脚本文字上下文。
+语音合成、参考音频、音效与字幕处理使用本地 Infer Runtime 或工程文件。参考音频和应用凭据保留在本机。
 
 #### 连接 Infer Runtime
 
 Vox 使用自己的 `vox` 应用授权，合成限定为本地、零费用且不回退的执行路径。
-在 Infer Console 签发独立凭据后，可从 Vox 设置导入。操作辅助脚本见：
+在 Infer Console 签发独立凭据，并保存到 Vox 的标准本地路径。原 Qt 设置仍支持凭据导入。操作辅助脚本见：
 
 ```sh
 python3 scripts/provision_infer.py --help
@@ -102,29 +120,27 @@ python3 scripts/provision_infer.py --help
 默认凭据位置为 `~/.config/vox/infer-credential`；`--studio` 额外申请 Vox 的本地参考音色、
 音效生成和中文提示词准备权限；`--voice-design` 增加本地音色设计与参考音色复用权限，
 `--alignment` 增加本地字幕对齐权限。
-授权变更需在 Console 队列空闲时进行并重启生效。Vox 不使用 Shape 凭据；
+授权变更需在 Console 队列空闲时进行并重启生效。凭据仅属于 Vox；
 Runtime 离线时，脚本编辑和已保存音频仍可使用。
 
 ### 开发与文档
 
 | 目录 | 职责 |
 | --- | --- |
-| `crates/vox-core/src/domain` | 音频约定与兼容 Shape 的脚本语法 |
+| `crates/vox-core/src/domain` | 音频约定与制作脚本语法 |
 | `crates/vox-core/src/assembly.rs` | 有界的脚本编译、PCM 组装与校验 |
 | `crates/vox-core/src/infer_runtime` | 官方 SDK、Vox 身份、本地合成与进度 |
 | `crates/vox-core/src/project` | 独立项目、草稿、不可变素材与采用流程 |
 | `crates/vox-core/src/handoff.rs` | Echo 编辑副本、显式返回与 PCM24 转换 |
 | `apps/vox-cli` | 桌面应用、用户与自动化共用的 JSON 操作 |
-| `apps/desktop` | Qt/QML 编辑、演绎配置、试听与审阅界面 |
+| `apps/desktop-web` | Rust/Tauri、React、工程会话与制作工作台 |
+| `apps/desktop` | 保留的 Qt/QML 回退预览 |
 
-参见[架构](docs/ARCHITECTURE.md)、[自动化接口](docs/AUTOMATION.md)、
+参见[架构](docs/ARCHITECTURE.md)、[创作工作台](docs/WORKBENCH.md)、[自动化接口](docs/AUTOMATION.md)、
 [脚本语法](docs/SPEECH_SCRIPT.md)、[验证记录](docs/VALIDATION.md)、[路线图](ROADMAP.md)
 和[图标来源](assets/branding/README.md)。
 
-Vox 复用了 Shape 的语音制作代码，保留其来源和许可。Shape 的配音制作工作台收敛到 Vox，
-旧工程保留读取与精确交接：选中文稿、写作与配音草稿、角色选声、音效和可选已采用音频，
-导入独立 `.vox` 工程。已采用历史与未完成工作稿分别保留，可在侧栏恢复迁移的写作或配音草稿。
-原 `.shape` 工程不改动，也不自动转换其中其他作品。迁移合同见 [Shape 交接](docs/SHAPE_TRANSFER.md)。
+Vox 独立运行。历史迁移的 `.vox` 工程继续读取已有文稿、录音、音效和来源记录。Shape 的迁移入口仅保留在旧版兼容工具中。
 表演驱动的换声和带时码的视频配音列入后续规划。字幕支持分段实测时间和本地强制对齐；
 生成音频恰好匹配外部视频时长仍需独立的同步制作流程。
 
@@ -138,23 +154,33 @@ Vox 采用 [MIT License](LICENSE)。迁移代码和依赖的来源及许可见
 
 ## English
 
-**Script-led voice production.**
+**Create and direct voices with AI.**
 
-Vox is an independent Qt desktop application for narration, multi-speaker dialogue, listening
-materials and sound assets. Write scripts, direct voices, synthesize locally, then audition, accept and export takes
-while keeping exact script versions and accepted audio. This is a development preview, not a published
-release. macOS Apple Silicon is the initial verified platform.
+Vox is an independent creative voice workbench for narration, multi-speaker dialogue, listening materials
+and sound assets. Its Rust/Tauri desktop and Web frontend let you write, direct and revise scripts with
+Codex or Gemini in a persistent project conversation. Review changes, synthesize locally, audition, accept
+and export takes while keeping exact source versions and accepted audio.
+
+[Download Vox v0.1.0 for macOS](https://github.com/glenzli/vox/releases/tag/v0.1.0) · [Release notes](docs/RELEASE.md)
+
+The first release targets Apple silicon Macs and includes the Vox CLI. Sound production requires a local
+Infer Runtime and separate Vox authorization. AI conversations use a signed-in Codex or Google
+Antigravity CLI. Script editing and saved audio are available offline.
 
 ### Interface preview
 
-![Vox in English and dark mode: script highlighting, voice direction and accepted takes](docs/screenshots/editor-dark-en.png)
+![Vox in English and dark mode, with a grouped reading view and an actual Codex conversation](docs/screenshots/workbench-dark-en.webp)
 
-Script editing, voice direction and takes share one workspace. These screenshots show the macOS development preview with an isolated demo project.
+![Vox in Simplified Chinese and light mode, with highlighted script, cast, cues and accepted recordings](docs/screenshots/workbench-light-zh.webp)
+
+Both screenshots show the new Vox workbench with the same isolated bilingual listening project. The
+English view includes a real Codex review of the script. Chapters, scripts, voices, recordings and
+conversation share the project workspace.
 
 ### Workflow
 
-1. Create a `.vox` project, write or import UTF-8 text, and choose a narration, dialogue or listening template.
-2. Choose presets or reference voices for narration and individual roles; set language, pace and sound cues.
+1. Create a `.vox` project and describe the production in conversation, or write/import UTF-8 text. Select any passage to focus the next editing request.
+2. Switch Codex/Gemini models within the project conversation, review and apply proposals, or directly choose voices, language, pace and sound cues.
 3. Render a candidate, listen and compare, explicitly accept your preferred take, then export WAV.
    Earlier accepted takes remain available after script revisions.
 4. For trimming, fades or mixing, edit a copy in [Echo](https://github.com/glenzli/echo), then return its
@@ -165,7 +191,8 @@ Script editing, voice direction and takes share one workspace. These screenshots
 | Feature | Available now |
 | --- | --- |
 | Script editor | Syntax highlighting, logical line numbers, wrapping, grouped speech/repeat reading with source navigation, and independent script font/size settings with preview and reset |
-| Multi-speaker production | Shape-compatible roles, delivery, scenes, pauses, cues and repeats; repeats replay identical PCM without another model call |
+| AI co-editing | Independent Codex/Gemini configuration, available models and reasoning variants, project conversation recovery and reviewed edits; explicit generation/export |
+| Multi-speaker production | Roles, delivery, scenes, pauses, cues and repeats; repeats replay identical PCM without another model call |
 | Segment production | Generate or regenerate one segment, compare and explicitly select candidates, reuse exact matching text/settings, assemble a new whole-take candidate, and export measured SRT/VTT captions |
 | Pronunciation dictionary | Project-owned text-to-reading rules, optionally scoped by language or role; synthesis input changes while authored source remains intact |
 | Voice presets | Nine presets, with automatic or explicit speech language |
@@ -190,7 +217,9 @@ instead of redesigning it for each line. Designed samples are labelled synthetic
 origin from recorded or imported human references.
 
 Each chapter lives inside the current `.vox` project and reuses script editing, cast settings,
-segment audition and Echo handoff. Markdown splits at repeated level-one headings, or repeated
+segment audition and Echo handoff. A batch uses the collection's shared voice, cue and pronunciation
+settings. When settings differ, a review lists the affected chapters and offers synchronization choices.
+Markdown splits at repeated level-one headings, or repeated
 level-two headings when needed; oversized sections and plain text split further by size, retaining
 the original imported source. Batch output remains a candidate until reviewed and accepted.
 Cancellation and failure retain completed segments; a later batch reuses matching results.
@@ -221,30 +250,44 @@ keeping the original WAV for export or Echo editing.
 Echo returns enter the candidate list first. PCM24-to-PCM16 conversion requires an explicit choice.
 The applications exchange files and retain independent project stores and databases.
 
-### Run locally
+### Install and run locally
 
-Requires Rust 1.96+, CMake 3.28+, Ninja and Qt 6.9+ with Quick, Quick Controls, Multimedia, SVG and
-Linguist Tools. Fetch the locked dependencies online for the first build, including the pinned Infer
-Runtime SDK; the build script then uses Cargo's offline cache. No local Infer Runtime checkout or
-pre-populated SDK cache is required.
+Download the DMG from GitHub Releases and drag Vox into Applications, or unzip the app archive.
+The bundle has a local ad-hoc signature and has not been Apple-notarized. macOS may require
+first-launch approval in System Settings.
+
+To build from source:
+
+Requires macOS, Rust 1.96+, Node.js 22.12+ or 24+, and npm. Fetch both locked Cargo dependency sets
+(including the official Infer Runtime SDK); the build script installs frontend packages in an external staging tree.
+The legacy Qt fallback additionally needs CMake 3.28+, Ninja and Qt 6.9+.
 
 ```sh
 cargo fetch --locked
-./scripts/build_and_promote_debug.sh
+cargo fetch --locked --manifest-path apps/desktop-web/src-tauri/Cargo.toml
+./scripts/build_and_promote_debug.sh --web
 ./scripts/run_debug.sh
 ./scripts/run_debug.sh /absolute/path/MyProject.vox
 ```
 
-Build products and the current Debug app live in the sibling `.vox-local-build`, outside the checkout.
-`VOX_LOCAL_BUILD_ROOT`, `VOX_BUILD_DIR` and `VOX_CARGO_TARGET_DIR` select other external paths.
-The app contains `vox-cli`; Qt must still be installed on the development host. Redistributable
-packaging, notarization and public release are separate work.
+Build products and Debug apps live in the sibling `.vox-local-build`, outside the checkout.
+`VOX_LOCAL_BUILD_ROOT`, `VOX_WEB_BUILD_DIR` and `VOX_CARGO_TARGET_DIR` select other external paths.
+The app includes `vox-cli`. Use `./scripts/build_and_promote_debug.sh --qt` to build the legacy preview
+or `./scripts/run_debug.sh --qt` to open it.
+
+#### AI providers
+
+Configure the Codex CLI and Google Antigravity CLI (Gemini) separately in Settings. Vox can discover the
+installed executables or use an explicit absolute path. The conversation model menu switches providers,
+models and actual supported reasoning levels using the signed-in local CLIs. The selected service receives
+conversation and script text context. Synthesis, reference audio, sound effects and subtitle processing use local
+Infer Runtime or project files. Reference audio and application credentials stay on the device.
 
 #### Connect Infer Runtime
 
 Vox uses its own `vox` App authorization for local-only, zero-cost, no-fallback synthesis.
-Issue a separate credential in Infer Console and import it in Vox settings. The operator helper is
-documented through:
+Issue a separate credential in Infer Console and save it to Vox’s standard local path. The Qt fallback includes
+credential import. The operator helper is documented through:
 
 ```sh
 python3 scripts/provision_infer.py --help
@@ -254,30 +297,26 @@ The default credential path is `~/.config/vox/infer-credential`. `--studio` addi
 Vox-only local reference voices, sound generation and Chinese prompt preparation. Apply grants while
 Console queues are idle; `--voice-design` adds local voice design and reference reuse, and `--alignment`
 adds local subtitle alignment. Restart through
-Console to activate changes. Vox does not use Shape's credential. Offline editing and saved audio remain usable.
+Console to activate changes. The credential belongs to Vox. Offline editing and saved audio remain usable.
 
 ### Development and documentation
 
 | Owner | Responsibility |
 | --- | --- |
-| `crates/vox-core/src/domain` | Portable audio contracts and Shape-compatible script grammar |
+| `crates/vox-core/src/domain` | Portable audio contracts and production script grammar |
 | `crates/vox-core/src/assembly.rs` | Bounded script compilation, PCM assembly and validation |
 | `crates/vox-core/src/infer_runtime` | Official SDK, Vox identity, local synthesis and progress |
 | `crates/vox-core/src/project` | Independent bundles, drafts, immutable materials and acceptance |
 | `crates/vox-core/src/handoff.rs` | Echo working copies, explicit return and PCM24 conversion |
 | `apps/vox-cli` | Shared JSON operations for the desktop, users and automation |
-| `apps/desktop` | Qt/QML authoring, voice direction, audition and review |
+| `apps/desktop-web` | Rust/Tauri and React project conversation and creative workbench |
+| `apps/desktop` | Retained Qt/QML fallback preview |
 
-See [architecture](docs/ARCHITECTURE.md), [automation](docs/AUTOMATION.md),
+See [architecture](docs/ARCHITECTURE.md), [workbench](docs/WORKBENCH.md), [automation](docs/AUTOMATION.md),
 [script rules](docs/SPEECH_SCRIPT.md), [validation](docs/VALIDATION.md), [roadmap](ROADMAP.md),
 and [icon provenance](assets/branding/README.md).
 
-Vox reuses Shape's speech production code with its provenance and license retained. Shape's voice
-production workspace moves to Vox; existing projects retain a read/export path. Import a selected
-script, writing and speech drafts, role choices, cues and optional accepted audio into an independent
-`.vox` project. Accepted history and unfinished work remain distinct, with sidebar actions to restore
-the preserved writing or speech draft. The original `.shape` project stays intact; other works in that
-project are not automatically converted. See the [Shape transfer contract](docs/SHAPE_TRANSFER.md).
+Vox runs independently. Previously imported `.vox` projects retain their existing scripts, recordings, cues and provenance. The Shape transfer entry remains available in the legacy compatibility tools.
 Performance-driven voice conversion and timecoded video dubbing remain future work.
 Captions support both measured segment durations and local forced alignment. Matching generated
 audio to an external video duration still requires a separate synchronized-production workflow.

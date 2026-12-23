@@ -145,6 +145,48 @@ fn revisions_preserve_source_bytes_and_accepted_audio_after_rewrite() {
     );
 }
 #[test]
+fn source_history_limit_allows_readopting_the_current_document() {
+    let f = Fixture::new();
+    let m = f.source();
+    let (m, ()) = f
+        .project
+        .update(m.version, |m| {
+            let current = m.sources.pop().unwrap();
+            for index in 0..1023 {
+                let document = Document {
+                    text: format!("Earlier revision {index}."),
+                    ..Document::default()
+                };
+                m.sources.push(SourceRevision {
+                    id: uuid::Uuid::now_v7().to_string(),
+                    source_digest: blake3::hash(document.text.as_bytes()).to_hex().to_string(),
+                    document,
+                });
+            }
+            m.sources.push(current);
+            Ok(())
+        })
+        .unwrap();
+    let adopted = f.project.adopt_script(m.version).unwrap();
+    assert_eq!(adopted.source_head, m.source_head);
+    assert_eq!(adopted.sources.len(), 1024);
+    assert!(
+        serde_json::to_vec(&adopted.sources).unwrap() == serde_json::to_vec(&m.sources).unwrap(),
+        "readopting must preserve all source revisions"
+    );
+
+    let mut changed = adopted.draft;
+    changed.text.push_str("New line.\n");
+    let saved = f.project.save(adopted.version, changed, None).unwrap();
+    let manifest_path = f.project.path.join("project.json");
+    let before = std::fs::read(&manifest_path).unwrap();
+    assert_eq!(
+        f.project.adopt_script(saved.version).unwrap_err().code,
+        "project_limit"
+    );
+    assert!(std::fs::read(manifest_path).unwrap() == before);
+}
+#[test]
 fn old_candidate_cannot_be_accepted_after_source_changes() {
     let f = Fixture::new();
     let m = f.source();
@@ -175,6 +217,28 @@ fn tampered_audio_is_rejected_at_consumption_and_acceptance() {
         "corrupt_object"
     );
     assert_eq!(f.project.playback(&id).unwrap_err().code, "corrupt_object");
+}
+#[test]
+fn audition_waveform_uses_the_same_bytes_as_the_selected_take() {
+    let f = Fixture::new();
+    let m = f.source();
+    let (m, id) = f.candidate(&m);
+    let (path, peaks) = f.project.playback_with_peaks(&id, 160).unwrap();
+    let expected = wav();
+    assert_eq!(std::fs::read(&path).unwrap(), expected);
+    assert_eq!(peaks, crate::audio::waveform_peaks(&expected, 160).unwrap());
+
+    f.project.accept(m.version, &id).unwrap();
+    assert_eq!(f.project.playback(&id).unwrap(), path);
+    assert_eq!(f.project.playback_with_peaks(&id, 160).unwrap().1, peaks);
+
+    std::fs::write(&path, b"corrupt audition copy").unwrap();
+    assert_eq!(
+        f.project.playback_with_peaks(&id, 160).unwrap_err().code,
+        "corrupt_object"
+    );
+    let record = f.project.audio_revision(&id).unwrap();
+    assert_eq!(f.project.object(&record.content).unwrap(), expected);
 }
 #[test]
 fn runtime_candidate_requires_vox_identity_receipt() {

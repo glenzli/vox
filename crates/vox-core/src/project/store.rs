@@ -1,5 +1,8 @@
 use super::*;
-use crate::{AudioOriginDisclosure, ContentDigest, ContentRef, audio::parse_pcm_s16le_wav};
+use crate::{
+    AudioOriginDisclosure, ContentDigest, ContentRef,
+    audio::{parse_pcm_s16le_wav, waveform_peaks},
+};
 use std::{
     fs::{self, File, OpenOptions},
     io::{Read, Write},
@@ -197,9 +200,6 @@ impl Project {
             if m.draft.text.trim().is_empty() {
                 return Err(Error::new("empty_script"));
             }
-            if m.sources.len() >= 1024 {
-                return Err(Error::new("project_limit"));
-            }
             if let Some(r) = m
                 .sources
                 .iter()
@@ -207,6 +207,9 @@ impl Project {
                 && r.document == m.draft
             {
                 return Ok(());
+            }
+            if m.sources.len() >= 1024 {
+                return Err(Error::new("project_limit"));
             }
             let id = uuid::Uuid::now_v7().to_string();
             m.sources.push(SourceRevision {
@@ -279,13 +282,7 @@ impl Project {
         Ok(bytes)
     }
     pub fn audio_revision(&self, id: &str) -> Result<AudioRevision> {
-        let m = self.read()?;
-        m.candidates
-            .iter()
-            .chain(&m.audio)
-            .find(|r| r.id == id)
-            .cloned()
-            .ok_or_else(|| Error::new("audio_missing"))
+        find_audio_revision(&self.read()?, id).cloned()
     }
     pub fn accept(&self, expected: u64, id: &str) -> Result<Manifest> {
         self.update(expected, |m| {
@@ -365,12 +362,19 @@ impl Project {
         Ok(())
     }
     pub fn playback(&self, id: &str) -> Result<PathBuf> {
-        let r = self.audio_revision(id)?;
+        self.prepare_playback(id).map(|(path, _)| path)
+    }
+    /// Prepares the audition file and its waveform from the same verified take bytes.
+    pub fn playback_with_peaks(&self, id: &str, bins: usize) -> Result<(PathBuf, Vec<f32>)> {
+        let (path, bytes) = self.prepare_playback(id)?;
+        Ok((path, waveform_peaks(&bytes, bins)?))
+    }
+    fn prepare_playback(&self, id: &str) -> Result<(PathBuf, Vec<u8>)> {
+        let m = self.read()?;
+        let r = find_audio_revision(&m, id)?;
         let bytes = self.object(&r.content)?;
         parse_pcm_s16le_wav(&bytes, r.contract.origin)?;
-        let directory = std::env::temp_dir()
-            .join("vox-audition")
-            .join(&self.read()?.id);
+        let directory = std::env::temp_dir().join("vox-audition").join(&m.id);
         fs::create_dir_all(&directory)?;
         let path = directory.join(format!("{}.wav", r.content.digest));
         if !path.exists() {
@@ -382,7 +386,7 @@ impl Project {
         } else if fs::read(&path)? != bytes {
             return Err(Error::new("corrupt_object"));
         }
-        Ok(path)
+        Ok((path, bytes))
     }
     pub fn import_cue(&self, expected: u64, label: &str, path: &Path) -> Result<Manifest> {
         let bytes = read_bounded(path, 8 * 1024 * 1024)?;
@@ -402,6 +406,14 @@ impl Project {
         .map(|x| x.0)
     }
 }
+fn find_audio_revision<'a>(m: &'a Manifest, id: &str) -> Result<&'a AudioRevision> {
+    m.candidates
+        .iter()
+        .chain(&m.audio)
+        .find(|r| r.id == id)
+        .ok_or_else(|| Error::new("audio_missing"))
+}
+
 pub(crate) fn read_bounded(path: &Path, max: u64) -> Result<Vec<u8>> {
     let file = File::open(path)?;
     if file.metadata()?.len() > max {

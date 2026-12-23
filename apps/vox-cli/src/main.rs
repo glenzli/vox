@@ -127,11 +127,8 @@ fn execute(v: &Value) -> Result<Value> {
         "restore_source" => p.restore_source(version(v)?, field(v, "source_id")?)?,
         "playback" => {
             let id = field(v, "audio_id")?;
-            let audio = p.audio_revision(id)?;
-            let bytes = p.object(&audio.content)?;
-            return Ok(
-                json!({"file":p.playback(id)?,"peaks":vox_core::audio::waveform_peaks(&bytes,160)?}),
-            );
+            let (file, peaks) = p.playback_with_peaks(id, 160)?;
+            return Ok(json!({"file":file,"peaks":peaks}));
         }
         "export" => {
             p.export(field(v, "audio_id")?, Path::new(field(v, "destination")?))?;

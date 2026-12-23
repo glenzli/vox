@@ -69,11 +69,18 @@ pub fn waveform_peaks(bytes: &[u8], bins: usize) -> Result<Vec<f32>, ExecutionFa
     let (_, pcm) = decode_pcm_s16le_wav(bytes, AudioOriginDisclosure::ImportedUnverified)?;
     let samples = pcm.len() / 2;
     let bins = bins.clamp(1, 512).min(samples);
-    let mut peaks = vec![0.0_f32; bins];
-    for (index, sample) in pcm.chunks_exact(2).enumerate() {
-        let value = f32::from(i16::from_le_bytes([sample[0], sample[1]])) / 32768.0;
-        let bin = index * bins / samples;
-        peaks[bin] = peaks[bin].max(value.abs());
+    let mut peaks = Vec::with_capacity(bins);
+    let mut start = 0;
+    for bin in 1..=bins {
+        // The first sample in the next bin satisfies index * bins >= bin * samples.
+        let end = (bin as u64 * samples as u64).div_ceil(bins as u64) as usize;
+        let peak = pcm[start * 2..end * 2]
+            .chunks_exact(2)
+            .map(|sample| i16::from_le_bytes([sample[0], sample[1]]).unsigned_abs())
+            .max()
+            .unwrap_or_default();
+        peaks.push(f32::from(peak) / 32768.0);
+        start = end;
     }
     Ok(peaks)
 }

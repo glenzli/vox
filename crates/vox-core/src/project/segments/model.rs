@@ -3,7 +3,7 @@ use crate::{
     AudioValueContract, ContentRef, ExternalExecutionProvenance, SpeechSynthesisOperation,
 };
 use serde::{Deserialize, Serialize};
-use std::collections::BTreeSet;
+use std::collections::{HashMap, HashSet, hash_map::Entry};
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SegmentRevision {
@@ -81,9 +81,17 @@ pub(crate) fn validate_records(m: &Manifest) -> Result<()> {
     {
         return Err(Error::new("invalid_project"));
     }
-    let mut ids = BTreeSet::new();
-    for r in m.segment_candidates.iter().chain(&m.accepted_segments) {
-        if !ids.insert(&r.id)
+    let mut ids = HashMap::new();
+    let mut source_pins = HashMap::<&str, HashSet<&str>>::new();
+    for (r, accepted) in m
+        .segment_candidates
+        .iter()
+        .map(|r| (r, false))
+        .chain(m.accepted_segments.iter().map(|r| (r, true)))
+    {
+        if ids
+            .insert(r.id.as_str(), (r.key.as_str(), accepted))
+            .is_some()
             || uuid::Uuid::parse_str(&r.id).is_err()
             || r.key.parse::<crate::ContentDigest>().is_err()
             || r.document_digest.parse::<crate::ContentDigest>().is_err()
@@ -104,19 +112,30 @@ pub(crate) fn validate_records(m: &Manifest) -> Result<()> {
             || !r.job_id.is_ascii()
             || r.provenance.app_id != "vox"
             || !r.provenance.is_bounded()
-            || !m
-                .sources
-                .iter()
-                .any(|s| s.id == r.source_revision && s.document.digest() == r.document_digest)
         {
             return Err(Error::new("invalid_segment"));
         }
+        source_pins
+            .entry(r.source_revision.as_str())
+            .or_default()
+            .insert(r.document_digest.as_str());
     }
-    if m.segment_selections.iter().any(|(key, id)| {
-        !m.accepted_segments
+    for source in &m.sources {
+        if source_pins.is_empty() {
+            break;
+        }
+        if let Entry::Occupied(mut pins) = source_pins.entry(source.id.as_str()) {
+            pins.get_mut().remove(source.document.digest().as_str());
+            if pins.get().is_empty() {
+                pins.remove();
+            }
+        }
+    }
+    if !source_pins.is_empty()
+        || m.segment_selections
             .iter()
-            .any(|r| r.key == *key && r.id == *id)
-    }) {
+            .any(|(key, id)| ids.get(id.as_str()) != Some(&(key.as_str(), true)))
+    {
         return Err(Error::new("invalid_segment"));
     }
     Ok(())

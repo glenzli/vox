@@ -1,0 +1,40 @@
+[package]
+name = "vox-workbench"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.96"
+license = "MIT"
+publish = false
+
+# The desktop package has its own dependency lock. The CLI and the retained Qt
+# application keep the existing Vox workspace and SDK pin.
+[workspace]
+
+[features]
+default = []
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = { version = "=2.6.2", features = [] }
+
+[dependencies]
+tauri = { version = "=2.11.2", features = ["protocol-asset"] }
+tauri-plugin-dialog = "=2.7.1"
+serde = { version = "1.0.228", features = ["derive"] }
+serde_json = "1.0.150"
+tokio = { version = "1.49.0", features = ["process", "io-util", "rt", "time", "sync", "macros"] }
+tempfile = "3"
+uuid = { version = "1.23.2", features = ["v4", "v7", "serde"] }
+blake3 = "1.8.5"
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+axum = "0.8.9"
+rmcp = { version = "=2.2.0", features = ["server", "transport-streamable-http-server"] }
+toml_edit = "0.25.12"
+vox-core = { path = "../../../crates/vox-core" }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+objc2-app-kit = { version = "=0.3.2", default-features = false, features = ["NSWindow", "NSView", "NSButton", "NSControl", "NSResponder", "objc2-core-foundation"] }
+
+[lints.rust]
+unsafe_code = "deny"
+unused_must_use = "deny"

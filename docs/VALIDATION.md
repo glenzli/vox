@@ -463,3 +463,123 @@ workflow input before signing. Identities are recorded in
 `/private/tmp/vox-native-refinement-20261023/signature-comparison.json`.
 The promoted app was opened on the isolated fixture with the saved imported subtitles visible.
 New source changes remain uncommitted and no push was performed.
+
+## Rust/Tauri creation workbench and dual AI providers — 2026-12-23
+
+The new desktop is a signed local development preview using the existing `.vox`
+project format, pinned Infer Runtime client, and CLI/core production owners. The
+Qt preview is still available independently. Existing dirty CLI/core files and the
+user's original welcome project were checked against their initial SHA-256 values.
+The checkout HEAD and those files remain byte-identical.
+
+- The final `scripts/build_and_promote_debug.sh --web` gate passed **176 core
+  tests** (2 existing ignored), **8 native workbench tests**, and **4 frontend
+  tests**, Rust formatting and strict Clippy, the retained Qt translation check,
+  TypeScript and Vite, native bundling, and strict code-signature verification.
+  The build log is `/private/tmp/vox-workbench-20261223/build-chapter-guard.log`.
+- Two real consecutive turns each through Codex GPT-6.2 Sol Max and Gemini Neon
+  High staged an exact narration, selected Ryan and English, prepared synthesis,
+  and then replaced a selected phrase without changing surrounding text, settings,
+  or the saved draft prior to approval. Gemini also inspected a 15,377-byte
+  synthetic script and staged an exact selection edit. The MCP spill verification
+  regression rejects content with a different digest, other sessions and symlinks.
+  Logs are `assistant-codex-two.log`, `assistant-gemini-tools.log` and
+  `assistant-gemini-long.log` in the same evidence directory.
+- Native UI use confirmed the Storybook-style selector with the actual grouped
+  Codex and Gemini catalogs, reasoning control and account allowances, and a
+  Codex-to-Gemini conversation recovery, review, explicit adoption and switching
+  back. The initial Gemini attempts failed on a structured-proposal tool contract
+  and an unsupported-location response; after the network location recovered, the
+  private ACP/MCP editor tools and the desktop adoption succeeded. A real Codex
+  request was cancelled from the final desktop without a project proposal.
+- The isolated bilingual project exercised the native `.vox` package picker,
+  exact highlighted source, grouped reading, live English/dark and Chinese/light
+  rendering, saved history recovery, role and cue configuration and pre-playback
+  waveform display. The project switch initially left an old script in the UI;
+  the keyed editor column eliminated it in the subsequent actual window check.
+  The project picker was also changed to select macOS `.vox` packages directly.
+- Real local narration, synthesis audition, explicit acceptance and WAV export
+  succeeded in `Vox Workbench Acceptance.vox`. An actual Echo edit returned a new
+  WAV candidate and was accepted while retaining the original audio. Local
+  alignment and manual subtitle correction produced an accepted SRT exported to
+  `echo-real/Vox Workbench Acceptance.srt`. The native UI later reopened the
+  project with the original and Echo takes and the adopted Gemini script visible.
+- The separate `multilingual-production/Vox welcome.vox` fixture produced an
+  8.66-second two-role dialogue and exact replay, then independently generated
+  and adopted the Chinese and English segments and assembled a new 8.34-second
+  take in the native UI. Qwen3 TTS VoiceDesign generated a 3.20-second sample,
+  which was saved as a synthetic reference and assigned to the English role.
+  Stable Audio generated a 4-second bell sound, explicitly adopted and assigned
+  to the repeat cue; a procedural cue was also added and adopted. Qwen3 TTS Base
+  re-recorded the English role while the Chinese segment was reused. The final
+  12.14-second assembled take has three frame-pinned subtitles and two byte-identical
+  English PCM passages. The original exported WAV remained byte-identical to the
+  immutable object. Real Runtime receipts for these speech, design and sound jobs
+  show `app_id=vox`, local placement, no fallback and zero allowed cost.
+- Chapter creation, independent drafts, batch generation and resume/reuse were
+  exercised in the native app. An initial batch exposed the existing shared-setting
+  synchronization behavior. The revised desktop explicitly reviews the differing
+  chapter settings before dispatch, and the confirmed second batch reused the
+  existing segment and candidate. The native app accepted the chapter and exported
+  the compilation package, verified as 138,240 frames of mono 24 kHz PCM16,
+  chapter metadata, exact source and SRT/VTT. Evidence is under
+  `multilingual-production/Workbench-Compilation-Verified`.
+
+The current local preview is
+`/Users/g4i/lab/.vox-local-build/releases/20261223-162028-25166-web/Vox.app`.
+Its signed application executable SHA-256 is
+`2151f0ae8c6f8084465bddb82f250dab8f3e3db1b553d62042853c51896bd0c8`,
+and its worker SHA-256 is
+`1fc32118f3840a81508ea161d597a5d9231d09e1be9bc4290cc3dce1ea92a8c5`.
+Both `scripts/run_debug.sh --check` and `--qt --check` resolve separately. The
+new desktop is open on the isolated bilingual project. Historical Shape
+receipts remain readable; the new desktop excludes Shape transfer actions and
+its production pipeline has no Shape application or build dependency.
+
+The earlier core validation continues to cover cancellation between inference
+jobs, storage/version conflicts, caption and chapter edge cases. Real microphone
+capture, every material Echo return workflow, Windows/distribution packaging and
+all combinations of batch cancellation and resume have not been exercised in
+the Tauri UI. The new settings dialog and material workflows are macOS preview
+features. No Git commit, push or external release was performed during this phase.
+
+### Native titlebar alignment — 2026-12-23
+
+The macOS workbench aligns the three standard AppKit window buttons to the
+web toolbar's measured vertical center and repeats alignment after window layout
+changes. The signed preview at
+`/Users/g4i/lab/.vox-local-build/releases/20261223-164853-39239-web/Vox.app`
+passed the full `scripts/build_and_promote_debug.sh --web` gate, including
+176 core tests (2 ignored), 8 native tests and 4 frontend tests.
+
+Actual AppKit measurements in the welcome window and isolated bilingual project
+showed initial button centers varying from 16 to 28.5 points below the webview
+top. After alignment, all three centers measured 23.5 points, exactly matching
+the toolbar's center. The same measurement held after zooming, restoring and
+entering and exiting fullscreen. The macOS screen-sharing indicator covered the
+buttons in the captured screenshot; the coordinates were measured from the live
+native views. Evidence is in `titlebar-native.log` and
+`build-titlebar-alignment.log` under `/private/tmp/vox-workbench-20261223`.
+
+### Vox v0.1.0 macOS release
+
+The final source passed the full debug gate (176 core tests, 2 ignored, 8 native
+tests and 4 frontend tests), TypeScript, formatting, strict Clippy and the Qt
+translation check. The optimized arm64 build and its embedded arm64 CLI used
+the two locked Rust workspaces and pinned npm dependencies. The app and worker
+declare a macOS 11.0 binary minimum. Actual native validation was on macOS 27.0.1.
+
+The README screenshots were captured in the versioned debug app from an
+isolated copy of the verified bilingual listening project. The English capture
+includes a new real Codex response using the local CLI, and the native project
+view retained two script revisions and three accepted takes. The model picker
+also loaded both real provider catalogs. The extracted signed release ZIP
+opened this project, restored its conversation, displayed the waveform and
+three frame-pinned subtitle cues, and accepted the cue audition action.
+
+The DMG, app ZIP and license ZIP checksums were verified. The mounted DMG and
+extracted ZIP both passed strict code-signature verification and matched the
+original signed app and worker executable bytes. The DMG has an Applications
+link. A dependency inventory, license files and applicable source are included
+in the signed app. These are local ad-hoc signatures. Apple notarization and
+other macOS versions have not been validated.

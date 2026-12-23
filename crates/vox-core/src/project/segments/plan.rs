@@ -5,7 +5,7 @@ use crate::{
     project::{Document, Error, Manifest, Project, Result, ScriptFormat, SourceRevision},
     speech_script::{SpeechScriptEventKind, parse_speech_script},
 };
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
 
 pub(in crate::project) struct SegmentDefinition {
     pub key: String,
@@ -76,24 +76,38 @@ impl Project {
                 return Ok(plan);
             }
         };
+        let mut candidates_by_key = HashMap::<_, Vec<_>>::new();
+        let mut accepted_by_id = HashMap::new();
+        for (take, accepted) in m
+            .segment_candidates
+            .iter()
+            .map(|take| (take, false))
+            .chain(m.accepted_segments.iter().map(|take| (take, true)))
+        {
+            candidates_by_key
+                .entry(take.key.as_str())
+                .or_default()
+                .push((take, accepted));
+            if accepted {
+                accepted_by_id.entry(take.id.as_str()).or_insert(take);
+            }
+        }
         for definition in compiled.segments {
-            let candidates = m
-                .segment_candidates
-                .iter()
-                .map(|r| (r, false))
-                .chain(m.accepted_segments.iter().map(|r| (r, true)))
-                .filter(|(r, _)| r.key == definition.key)
+            let candidates = candidates_by_key
+                .get(definition.key.as_str())
+                .into_iter()
+                .flatten()
                 .map(|(r, accepted)| SegmentCandidatePreview {
                     id: r.id.clone(),
                     duration_millis: r.contract.duration_millis(),
-                    accepted,
+                    accepted: *accepted,
                     source_revision: r.source_revision.clone(),
                 })
                 .collect();
             let selected = m
                 .segment_selections
                 .get(&definition.key)
-                .and_then(|id| m.accepted_segments.iter().find(|r| &r.id == id));
+                .and_then(|id| accepted_by_id.get(id.as_str()));
             plan.segments.push(SegmentPreview {
                 key: definition.key,
                 index: definition.index,
