@@ -25,7 +25,7 @@ int main(int argc, char **argv) {
   app.setApplicationName("Vox");
   app.setOrganizationName("Vox");
   app.setOrganizationDomain("glenzli.dev");
-  app.setApplicationVersion("0.1.0");
+  app.setApplicationVersion("0.2.0");
   app.setWindowIcon(QIcon(":/vox/branding/app-icon.png"));
   QQuickStyle::setStyle("Basic");
   if (app.arguments().contains("--smoke") ||

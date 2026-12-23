@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.28)
-project(Vox VERSION 0.1.0 LANGUAGES CXX)
+project(Vox VERSION 0.2.0 LANGUAGES CXX)
 include(CTest)
 if(CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR OR CMAKE_BINARY_DIR MATCHES "^${CMAKE_SOURCE_DIR}/")
     message(FATAL_ERROR "Build Vox outside the source checkout")

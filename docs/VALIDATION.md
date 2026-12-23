@@ -615,3 +615,12 @@ The local reports are under `/private/tmp/vox-echo-dubbing-20261223`, including
 `wave-overlay-retry-vox/report.json` and `vox-applied-status.json`. The first
 successful overlay was repeated with a fresh request after a Qt JavaScript
 compatibility error interrupted the test harness before undo/redo.
+
+### Vox v0.2.0 macOS release
+
+The versioned Apple silicon application and bundled CLI were built with the
+locked Rust and Web dependencies. Frontend tests, native Rust tests and Clippy
+passed. The signed app passed strict code-signature verification, the DMG
+verified, and all three release archives matched `SHA256SUMS.txt`. The bundled
+CLI read the real Wave overlay, replacement and insertion task receipts as
+`applied`. The installer is ad-hoc signed and has not been Apple-notarized.

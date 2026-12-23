@@ -10,9 +10,13 @@ Vox 是独立的声音创作工作台，用于旁白、多角色对话、听力�
 在持久工程会话中与 Codex 或 Gemini 一起写稿、安排音色和演绎，审阅修改后进行本地配音、试听、采用和导出。
 每版脚本与已采用录音独立保留。
 
-[下载 Vox v0.1.0（macOS）](https://github.com/glenzli/vox/releases/tag/v0.1.0) · [发行说明](docs/RELEASE.md)
+[下载 Vox v0.2.0（macOS）](https://github.com/glenzli/vox/releases/tag/v0.2.0) · [发行说明](docs/RELEASE.md)
 
-首个发行版面向 Apple Silicon Mac，内置 Vox CLI。声音生成需要本机 Infer Runtime 及 Vox 独立授权，AI 会话使用已登录的 Codex 或 Google Antigravity CLI。脚本编辑和已保存音频可以离线使用。
+当前发行版面向 Apple Silicon Mac，内置 Vox CLI。声音生成需要本机 Infer Runtime 及 Vox 独立授权，AI 会话使用已登录的 Codex 或 Google Antigravity CLI。脚本编辑和已保存音频可以离线使用。
+
+### v0.2.0 · 时间轴配音
+
+新版与独立音频编辑器 [Wave](https://github.com/glenzli/wave) 双向联动。Wave 可为所选轨道发起配音任务，保留工程版本与时间约束；Vox 可以生成整段或分段配音，试听、采用并回传。Wave 提供叠加、固定区间替换和插入三种操作，采用前可审听，采用后支持撤销重做。独立声音片段也可直接打开到 Wave。三个流程均已用实际本地合成音频验证。
 
 ### 界面预览
 
@@ -166,11 +170,15 @@ and sound assets. Its Rust/Tauri desktop and Web frontend let you write, direct 
 Codex or Gemini in a persistent project conversation. Review changes, synthesize locally, audition, accept
 and export takes while keeping exact source versions and accepted audio.
 
-[Download Vox v0.1.0 for macOS](https://github.com/glenzli/vox/releases/tag/v0.1.0) · [Release notes](docs/RELEASE.md)
+[Download Vox v0.2.0 for macOS](https://github.com/glenzli/vox/releases/tag/v0.2.0) · [Release notes](docs/RELEASE.md)
 
-The first release targets Apple silicon Macs and includes the Vox CLI. Sound production requires a local
+The current release targets Apple silicon Macs and includes the Vox CLI. Sound production requires a local
 Infer Runtime and separate Vox authorization. AI conversations use a signed-in Codex or Google
 Antigravity CLI. Script editing and saved audio are available offline.
+
+### v0.2.0 · Timeline dubbing
+
+The independent [Wave](https://github.com/glenzli/wave) editor and Vox now share a version-pinned local task workflow. Start a task for a selected track or range in Wave, synthesize and explicitly accept a take or segment in Vox, then review and apply the return. Overlay, fixed-range replacement and ripple insertion work with Wave's undo history. An accepted voice clip can also open in Wave independently. All three timeline operations have been verified with real local synthesis.
 
 ### Interface preview
 
